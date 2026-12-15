@@ -3,8 +3,17 @@
 All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MCP Server** are documented in this file.
 
 ## API Stability & Versioning Policy (`/v1/`)
-- **Non-breaking guarantees on `/v1/`:** All changes within `/v1/` are strictly additive (new optional query/body parameters, new JSON fields, new CN/TARIC datasets, updated official DG TAXUD prices). Existing field names, types, and RFC 7807 error contracts will not be broken without releasing `/v2/` and giving at least **90 days' advance notice**.
+- **Non-breaking guarantees (GA `v1.0.0+`):** Once GA (`v1.0.0+`) is reached, all changes within `/v1/` are strictly additive (new optional query/body parameters, new JSON fields, new CN/TARIC datasets, updated official DG TAXUD prices), and existing field names, types, and RFC 7807 error contracts will not be broken without releasing `/v2/` and giving at least **90 days' advance notice**. During the pre-1.0 **Public Beta (`0.x`)** phase, targeted naming refinements may be introduced and documented explicitly here before freezing `v1.0.0`.
 - **Dataset traceability:** Every response includes `meta.dataset_version` (SHA-256 fingerprint of official DG TAXUD tables) and `meta.legal_basis`. Official CBAM certificate price updates are exposed via `GET /health` and MCP resource `cbam://prices/latest`.
+
+---
+
+## [0.1.3] - 2026-12-15 (Multi-Year Simulation Clarity & OpenAPI Descriptions)
+
+### Changed (Public Beta `0.x` pre-1.0 refinement)
+- **Quarter-end 50% holding field rename:** Renamed `multi_year_exposure_simulation.y2027_quarterly_50pct_cash_holding_eur` to `y2027_quarter_end_50pct_holding_eur` (prior to external tester onboarding) so it clearly reflects the cumulative quarter-end certificate holding requirement under Art. 22(2) Reg (EU) 2023/956 rather than a repeating quarterly fee.
+- **Explicit multi-year simulation `assumptions`:** Expanded `multi_year_exposure_simulation.assumptions` to state the 2027/2028 CBAM free-allocation phase-out factors (`0.950` / `0.900`, `CSCF: 1.000`), statutory default mark-ups (`+20%` / `+30%`, or `+1%` for fertilisers) or constant verified SEE (+ Art. 9 deduction), and the Art. 22(2) quarter-end holding semantics.
+- **OpenAPI 3.1 schema descriptions:** Added explicit field descriptions for every field of `MultiYearExposureSimulation`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server (2026-2027)
 
-Version: `v0.1.2` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.3` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -24,7 +24,7 @@ Version: `v0.1.2` (Public Beta at `https://cbam.arriostra.com`). Request a free 
    - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
    - **De minimis `Y137` and exemptions:** returns `0` certificates / `"0.00"` EUR payable (`exempt_from_surrender: true`) and includes an explicit `if_threshold_exceeded_hypothetical` block for shipments under the 50 t cliff.
    - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 7807 `422 electricity_mwh_not_supported_in_v01` (deferred to v0.2).
-   - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarterly holding exposure**.
+   - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarter-end holding exposure**.
 3. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
    - Public discovery (`server/discover`, `initialize`, `ping`, `tools/list`, `resources/list` with `cacheScope: "public"` and 24h `ttlMs`).
    - Resources: `cbam://prices/latest` and `cbam://changelog`.
