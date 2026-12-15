@@ -12,7 +12,7 @@
       "name": "EU Official Data Attribution (CC BY 4.0)",
       "url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "version": "0.1.6"
+    "version": "0.1.7"
   },
   "paths": {
     "/v1/scope/{code}": {
@@ -109,11 +109,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports; does not exempt from CBAM obligations",
+              "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports (Y128 from 2027); does not exempt from CBAM scope or certificate surrender",
               "default": false,
               "title": "Pending Declarant Auth 2026"
             },
-            "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports; does not exempt from CBAM obligations"
+            "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports (Y128 from 2027); does not exempt from CBAM scope or certificate surrender"
           }
         ],
         "responses": {
@@ -927,6 +927,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
                 }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             }
           }
@@ -2859,7 +2864,7 @@
           "not_found",
           "method_not_allowed",
           "payload_too_large",
-          "electricity_mwh_not_supported_in_v01",
+          "electricity_mwh_not_supported",
           "rate_limit_exceeded",
           "quota_exceeded",
           "internal_server_error",
@@ -2906,7 +2911,7 @@
           },
           "error": {
             "$ref": "#/components/schemas/ProblemErrorCode",
-            "description": "Stable machine-readable Arriostra error code."
+            "description": "Stable machine-readable Arriostra error code ('invalid_input' also covers oversized batches exceeding max_batch_lines and ambiguous CN8 codes requiring 10-digit TARIC disambiguation on /v1/calculate*)."
           },
           "errors": {
             "type": "array",
@@ -2921,7 +2926,7 @@
           },
           "max_batch_lines": {
             "type": "integer",
-            "description": "Maximum allowed lines per batch for the caller's plan."
+            "description": "Maximum allowed lines per batch for the caller's plan (present when error='invalid_input' and a batch exceeds the plan's line limit)."
           },
           "planned_version": {
             "type": "string",
@@ -2966,7 +2971,7 @@
         }
       },
       "Cache-Control": {
-        "description": "HTTP caching directive ('no-store' on calculation, MCP, and error responses).",
+        "description": "HTTP caching directive ('no-store' on /health, calculation, MCP, and error responses).",
         "schema": {
           "type": "string"
         }

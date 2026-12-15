@@ -23,7 +23,7 @@ Version: `v0.1.6` (Public Beta at `https://cbam.arriostra.com`). Request a free 
    - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks.
    - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
    - **De minimis `Y137` and exemptions:** returns `0` certificates / `"0.00"` EUR payable (`exempt_from_surrender: true`) and includes an explicit `if_threshold_exceeded_hypothetical` block for shipments under the 50 t cliff.
-   - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 7807 `422 electricity_mwh_not_supported_in_v01` (deferred to v0.2).
+   - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 7807 `422 electricity_mwh_not_supported` (deferred to v0.2).
    - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarter-end holding exposure**.
 3. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
    - Public discovery (`server/discover`, `initialize`, `ping`, `tools/list`, `resources/list` with `cacheScope: "public"` and 24h `ttlMs`).
@@ -97,16 +97,22 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 
 | HTTP Status | Error Code | Description |
 | :---: | :--- | :--- |
-| `400` | `invalid_input` | Malformed CN/TARIC code, TARIC10 disambiguation needed, or schema validation failure. |
+| `400` | `invalid_input` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, or schema validation failure. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
 | `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, disallowed `Origin` header on `/mcp` (DNS rebinding guard), or direct origin access bypassing Cloudflare. |
 | `404` | `not_found` | Unknown route path. |
 | `405` | `method_not_allowed` | Unsupported HTTP method for route. |
 | `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
-| `422` | `electricity_mwh_not_supported_in_v01` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
+| `422` | `electricity_mwh_not_supported` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
 | `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`). |
 | `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 7807 response). |
 | `503` | `upstream_unavailable` | Temporary upstream verification failure; safe to retry with backoff. |
+
+---
+
+## OpenAPI 3.1 SDK Generation Note
+
+[`openapi.json`](./openapi.json) targets **OpenAPI 3.1.0 / JSON Schema 2020-12** and uses `$ref` with sibling keywords (such as `description` and `default`, e.g. on `special_exemption`). This is standard in OpenAPI 3.1 and supported by modern generators (`openapi-typescript`, Speakeasy, Stainless, Pydantic), though legacy OpenAPI 3.0 generators with partial 3.1 support may ignore sibling `default` values alongside `$ref`.
 
 ---
 

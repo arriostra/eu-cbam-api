@@ -8,6 +8,15 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.1.7] - 2026-12-16 (Public Beta Contract Freeze Polish)
+
+### Changed (Public Beta `0.x` pre-1.0 refinement)
+- **Version-independent `ProblemErrorCode`:** Renamed `electricity_mwh_not_supported_in_v01` -> `electricity_mwh_not_supported` across `ProblemErrorCode`, REST `422` responses, and MCP tool errors (target version continues to be signaled in `ProblemDetail.planned_version: "v0.2"`).
+- **Error & parameter documentation parity:** Clarified in `ProblemDetail` (`error`, `max_batch_lines`) that `invalid_input` covers oversized batches (`> max_batch_lines`) and ambiguous CN8 codes requiring 10-digit TARIC disambiguation on `/v1/calculate*`; aligned `pending_declarant_auth_2026` description on `GET /v1/scope/{code}` and MCP tools with `CalculateLineRequest` (`(Y128 from 2027)`).
+- **Readiness probe caching:** Added `Cache-Control: no-store` to `GET /health` at runtime and in `openapi.json` (`200` response headers).
+
+---
+
 ## [0.1.6] - 2026-12-15 (Pre-1.0 CBAM Domain Accuracy, RFC 9457 & OpenAPI 3.1 Polish)
 
 ### Changed (Public Beta `0.x` pre-1.0 refinement)
