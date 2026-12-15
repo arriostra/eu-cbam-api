@@ -8,6 +8,20 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.1.6] - 2026-12-15 (Pre-1.0 CBAM Domain Accuracy, RFC 9457 & OpenAPI 3.1 Polish)
+
+### Changed (Public Beta `0.x` pre-1.0 refinement)
+- **CBAM domain separation (`pending_declarant_auth_2026` vs `SpecialExemption`):** Extracted `pending_auth_2026` (Art. 17(7a) Reg (EU) 2023/956, TARIC `Y238` in 2026) out of `SpecialExemption` into a dedicated boolean `pending_declarant_auth_2026: bool = False` on `GET /v1/scope/{code}`, `POST /v1/calculate`, `POST /v1/calculate/batch`, and MCP tools (`cbam_check_scope_and_taric`, `cbam_calculate_liability`). Pending declarant authorization enables provisional customs clearance (`Y238`) without exempting from CBAM scope or certificate surrender.
+- **Unified exemption field naming:** Renamed `ScopeResponse.origin_exempt_reason` -> `ScopeResponse.exemption_reason` (matching `CertificatesAndFinancials.exemption_reason`).
+- **RFC 9457 `ProblemDetail` & closed error enum:** Replaced the generic RFC URL in `ProblemDetail.type` with specific problem URIs (`https://cbam.arriostra.com/problems/<slug>`, e.g. `https://cbam.arriostra.com/problems/invalid-input`), typed `ProblemDetail.error` with closed `ProblemErrorCode` enum (mapping 404/405 to `not_found`/`method_not_allowed`), and attached `Cache-Control: no-store` to all error responses (`400`, `401`, `403`, `413`, `422`, `429`, `503`) and `/mcp` `202`.
+- **HTTP caching, headers & MCP strictness:**
+  - `GET /v1/scope/{code}` now emits `Vary: Authorization, X-API-Key` (never `Vary: Origin`), documented in `components.headers` alongside conditional-presence notes for `X-Arriostra-Credits-*`, `X-RateLimit-*`, and `Mcp-Name`.
+  - `JsonRpcRequest.jsonrpc` (`"2.0"`) is now `required` in schema and validated strictly (`400 invalid_input` if omitted).
+  - Documented atomic all-or-nothing validation/billing on `POST /v1/calculate/batch` (0 credits billed if any line fails).
+- **SDK & DX ergonomics:** Extracted inline enums into `QuantityUnit` (`tonnes`, `MWh`) and `BenchmarkColumn` (`A`, `B`); made `MultiYearExposureSimulation.break_even_actual_emissions_same_benchmark_tco2e_per_t` nullable (`null` on origin-/statutorily exempt lines); documented `projections == []` for `import_year == 2034` and `GET /health` HTTP 200 behavior; added executable OpenAPI 3.1 `examples` on `/v1/calculate`, `/v1/calculate/batch`, and `/mcp`.
+
+---
+
 ## [0.1.5] - 2026-12-15 (Pre-1.0 Enum Stability, Scope Disambiguation & OpenAPI Polish)
 
 ### Changed (Public Beta `0.x` pre-1.0 refinement)

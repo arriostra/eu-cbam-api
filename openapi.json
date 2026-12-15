@@ -12,7 +12,7 @@
       "name": "EU Official Data Attribution (CC BY 4.0)",
       "url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "version": "0.1.5"
+    "version": "0.1.6"
   },
   "paths": {
     "/v1/scope/{code}": {
@@ -86,9 +86,11 @@
               "type": "integer",
               "maximum": 2034,
               "minimum": 2026,
+              "description": "Calendar year of import (2026-2034)",
               "default": 2026,
               "title": "Import Year"
-            }
+            },
+            "description": "Calendar year of import (2026-2034)"
           },
           {
             "name": "special_exemption",
@@ -96,8 +98,22 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/SpecialExemption",
+              "description": "Optional statutory exemption from CBAM certificate surrender mapped to an EU TARIC document code",
               "default": "none"
-            }
+            },
+            "description": "Optional statutory exemption from CBAM certificate surrender mapped to an EU TARIC document code"
+          },
+          {
+            "name": "pending_declarant_auth_2026",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports; does not exempt from CBAM obligations",
+              "default": false,
+              "title": "Pending Declarant Auth 2026"
+            },
+            "description": "True if importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a)): recommends provisional customs TARIC code Y238 for liable 2026 imports; does not exempt from CBAM obligations"
           }
         ],
         "responses": {
@@ -116,6 +132,9 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               },
               "X-RateLimit-Limit": {
                 "$ref": "#/components/headers/X-RateLimit-Limit"
@@ -136,6 +155,11 @@
           },
           "400": {
             "description": "Invalid input payload (RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -146,6 +170,11 @@
           },
           "401": {
             "description": "Missing, invalid, or expired API key",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -156,6 +185,11 @@
           },
           "403": {
             "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -166,14 +200,10 @@
           },
           "429": {
             "description": "Rate limit or monthly credit quota exceeded",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
             "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
               "Retry-After": {
                 "$ref": "#/components/headers/Retry-After"
               },
@@ -185,14 +215,23 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
           "503": {
             "description": "Upstream verification service unavailable",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -226,6 +265,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CalculateLineRequest"
+              },
+              "examples": {
+                "turkish_steel_default_values": {
+                  "summary": "Turkish hot-rolled steel coil (default values, 2026-Q3)",
+                  "value": {
+                    "cn_code": "72081000",
+                    "origin_country_iso2": "TR",
+                    "net_mass_t": "100",
+                    "import_period": "2026-Q3"
+                  }
+                },
+                "actual_emissions_with_art9": {
+                  "summary": "Verified actual emissions with Article 9 carbon price deduction",
+                  "value": {
+                    "cn_code": "72071114",
+                    "origin_country_iso2": "TR",
+                    "net_mass_t": "100",
+                    "import_period": "2026-Q3",
+                    "method": "actual_emissions",
+                    "actual_see_tco2e_per_t": "1.500",
+                    "carbon_price_paid_eur_per_tco2e": "10.00"
+                  }
+                }
               }
             }
           },
@@ -264,6 +326,11 @@
           },
           "400": {
             "description": "Invalid input payload (RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -274,6 +341,11 @@
           },
           "401": {
             "description": "Missing, invalid, or expired API key",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -284,6 +356,11 @@
           },
           "403": {
             "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -294,14 +371,10 @@
           },
           "429": {
             "description": "Rate limit or monthly credit quota exceeded",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
             "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
               "Retry-After": {
                 "$ref": "#/components/headers/Retry-After"
               },
@@ -313,14 +386,23 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
           "503": {
             "description": "Upstream verification service unavailable",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -331,6 +413,11 @@
           },
           "413": {
             "description": "Request body exceeds 512 KiB limit",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -341,6 +428,11 @@
           },
           "422": {
             "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -366,13 +458,38 @@
           "Liability Calculation"
         ],
         "summary": "Calculate EU CBAM liability and 50t cumulative de minimis for a batch of import lines",
-        "description": "Calculate EU CBAM liability for a batch of import lines (billed at 1 credit per line).",
+        "description": "Calculate EU CBAM liability for a batch of import lines (billed at 1 credit per line).\n\nAtomic all-or-nothing execution: if any line fails validation (HTTP 400) or hits an\nunsupported commodity such as electricity (HTTP 422), the entire batch is rejected with no\npartial results, the 0-based `line_index` is reported in ProblemDetail, and 0 credits are\nbilled (any upfront charge is automatically refunded).",
         "operationId": "calculateLiabilityBatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BatchCalculateRequest"
+              },
+              "examples": {
+                "two_line_cumulative_50t_batch": {
+                  "summary": "Two-line batch crossing 50t cumulative de minimis threshold",
+                  "value": {
+                    "aggregate_de_minimis_by_year": true,
+                    "prior_ytd_net_mass_t_by_year": {
+                      "2026": "10"
+                    },
+                    "lines": [
+                      {
+                        "cn_code": "72081000",
+                        "origin_country_iso2": "TR",
+                        "net_mass_t": "30",
+                        "import_period": "2026-Q3"
+                      },
+                      {
+                        "cn_code": "2523100090",
+                        "origin_country_iso2": "TR",
+                        "net_mass_t": "25",
+                        "import_period": "2026-Q3"
+                      }
+                    ]
+                  }
+                }
               }
             }
           },
@@ -411,6 +528,11 @@
           },
           "400": {
             "description": "Invalid input payload (RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -421,6 +543,11 @@
           },
           "401": {
             "description": "Missing, invalid, or expired API key",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -431,6 +558,11 @@
           },
           "403": {
             "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -441,14 +573,10 @@
           },
           "429": {
             "description": "Rate limit or monthly credit quota exceeded",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
             "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
               "Retry-After": {
                 "$ref": "#/components/headers/Retry-After"
               },
@@ -460,14 +588,23 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
           "503": {
             "description": "Upstream verification service unavailable",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -478,6 +615,11 @@
           },
           "413": {
             "description": "Request body exceeds 512 KiB limit",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -488,6 +630,11 @@
           },
           "422": {
             "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -520,6 +667,33 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/JsonRpcRequest"
+              },
+              "examples": {
+                "tools_call_calculate_liability": {
+                  "summary": "Invoke cbam_calculate_liability via MCP JSON-RPC 2.0",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": "calc-1",
+                    "method": "tools/call",
+                    "params": {
+                      "name": "cbam_calculate_liability",
+                      "arguments": {
+                        "cn_code": "72081000",
+                        "origin_country_iso2": "TR",
+                        "net_mass_t": "100",
+                        "import_period": "2026-Q3"
+                      }
+                    }
+                  }
+                },
+                "tools_list_discovery": {
+                  "summary": "Public MCP tool discovery (tools/list)",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/list"
+                  }
+                }
               }
             }
           },
@@ -567,6 +741,11 @@
           },
           "400": {
             "description": "Invalid input payload (RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -577,6 +756,11 @@
           },
           "401": {
             "description": "Missing, invalid, or expired API key",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -587,6 +771,11 @@
           },
           "403": {
             "description": "Insufficient API key permissions or disallowed HTTP Origin header (DNS rebinding guard)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -597,14 +786,10 @@
           },
           "429": {
             "description": "Rate limit or monthly credit quota exceeded",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
             "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
               "Retry-After": {
                 "$ref": "#/components/headers/Retry-After"
               },
@@ -616,14 +801,23 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
           "503": {
             "description": "Upstream verification service unavailable",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -635,6 +829,9 @@
           "202": {
             "description": "Accepted JSON-RPC notification",
             "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
               "MCP-Protocol-Version": {
                 "$ref": "#/components/headers/MCP-Protocol-Version"
               },
@@ -645,6 +842,11 @@
           },
           "413": {
             "description": "Request body exceeds 512 KiB limit",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -719,7 +921,7 @@
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Service is ready and the immutable DG TAXUD dataset is loaded in memory. Always returns HTTP 200 with status='ok' in v0.1 ('degraded' is reserved in HealthStatus for future non-fatal degradation signaling).",
             "content": {
               "application/json": {
                 "schema": {
@@ -988,6 +1190,15 @@
         "title": "BatchSummary",
         "description": "Aggregated portfolio summary across all lines in a batch."
       },
+      "BenchmarkColumn": {
+        "type": "string",
+        "enum": [
+          "A",
+          "B"
+        ],
+        "title": "BenchmarkColumn",
+        "description": "IR (EU) 2025/2620 SEFA benchmark column ('A' actual_emissions, 'B' default_values)."
+      },
       "BenchmarkPeriodIndicator": {
         "type": "string",
         "enum": [
@@ -1136,8 +1347,14 @@
           },
           "special_exemption": {
             "$ref": "#/components/schemas/SpecialExemption",
-            "description": "Optional statutory exemption mapped to an EU TARIC document code.",
+            "description": "Optional statutory exemption from CBAM certificate surrender mapped to an EU TARIC document code.",
             "default": "none"
+          },
+          "pending_declarant_auth_2026": {
+            "type": "boolean",
+            "title": "Pending Declarant Auth 2026",
+            "description": "True if the importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a) Reg (EU) 2023/956): recommends provisional customs TARIC code Y238 for liable 2026 imports (Y128 from 2027); does NOT exempt from CBAM scope or certificate surrender.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -1681,17 +1898,12 @@
           "benchmark_column": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "A",
-                  "B"
-                ]
+                "$ref": "#/components/schemas/BenchmarkColumn"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Benchmark Column",
             "description": "IR (EU) 2025/2620 benchmark column applied: 'A' (actual_emissions) or 'B' (default_values), or null if exempt."
           },
           "matched_benchmark_route": {
@@ -1904,8 +2116,7 @@
             "type": "string",
             "const": "2.0",
             "title": "Jsonrpc",
-            "description": "JSON-RPC 2.0 protocol version literal ('2.0').",
-            "default": "2.0"
+            "description": "JSON-RPC 2.0 protocol version literal ('2.0')."
           },
           "id": {
             "anyOf": [
@@ -1947,6 +2158,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "jsonrpc",
           "method"
         ],
         "title": "JsonRpcRequest",
@@ -2005,10 +2217,17 @@
             "description": "Human-readable summary of constant price, period benchmarks, CBAM factors, mark-ups/SEE basis, and Art. 22(2) holding semantics used in the projection."
           },
           "break_even_actual_emissions_same_benchmark_tco2e_per_t": {
-            "type": "string",
-            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Break Even Actual Emissions Same Benchmark Tco2E Per T",
-            "description": "Specific embedded emissions threshold (tCO2e/t) below which verified actual emissions beat the current effective SEE under the same benchmark."
+            "description": "Specific embedded emissions threshold (tCO2e/t) below which verified actual emissions beat the current effective SEE under the same benchmark. Equals effective_see_tco2e_per_t for liable and de_minimis_exempt shipments (for actual_emissions, this equals the supplied verified SEE); null when origin- or statutorily exempt."
           },
           "projections": {
             "items": {
@@ -2016,7 +2235,7 @@
             },
             "type": "array",
             "title": "Projections",
-            "description": "Ordered forward-year scenario projections for [import_year + 1, import_year + 2] (bounded to <= 2034)."
+            "description": "Ordered forward-year scenario projections for [import_year + 1, import_year + 2] (bounded to <= 2034). Returns an empty list [] when import_year == 2034."
           }
         },
         "additionalProperties": false,
@@ -2039,6 +2258,15 @@
         ],
         "title": "PriceStatus",
         "description": "Source status of the applied CBAM certificate price."
+      },
+      "QuantityUnit": {
+        "type": "string",
+        "enum": [
+          "tonnes",
+          "MWh"
+        ],
+        "title": "QuantityUnit",
+        "description": "Statutory EU CBAM reporting quantity unit."
       },
       "ResponseMeta": {
         "properties": {
@@ -2239,7 +2467,7 @@
           "in_scope": {
             "type": "boolean",
             "title": "In Scope",
-            "description": "True if covered by EU CBAM Annex I (annex_i_covered=true) and not exempt due to origin or special_exemption (origin_exempt_reason is null)."
+            "description": "True if covered by EU CBAM Annex I (annex_i_covered=true) and not exempt due to origin or special_exemption (exemption_reason is null)."
           },
           "sector": {
             "anyOf": [
@@ -2255,17 +2483,12 @@
           "quantity_unit": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "tonnes",
-                  "MWh"
-                ]
+                "$ref": "#/components/schemas/QuantityUnit"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Quantity Unit",
             "description": "Statutory CBAM reporting unit ('tonnes' for goods, 'MWh' for electricity 27160000), or null if not covered by Annex I (annex_i_covered=false)."
           },
           "description": {
@@ -2340,7 +2563,7 @@
             "title": "Origin Country Iso2",
             "description": "Normalized 2-letter origin country code (e.g. 'EL' normalized to 'GR'), or null if omitted."
           },
-          "origin_exempt_reason": {
+          "exemption_reason": {
             "anyOf": [
               {
                 "type": "string"
@@ -2349,7 +2572,7 @@
                 "type": "null"
               }
             ],
-            "title": "Origin Exempt Reason",
+            "title": "Exemption Reason",
             "description": "Statutory reason if origin or special_exemption exempts the shipment from CBAM surrender, or null otherwise."
           },
           "de_minimis_50t": {
@@ -2415,7 +2638,7 @@
           "taric10_options",
           "prefix_matches_count",
           "origin_country_iso2",
-          "origin_exempt_reason",
+          "exemption_reason",
           "de_minimis_50t",
           "eea_2027_tin_note",
           "cn_2027_migration_status",
@@ -2466,11 +2689,10 @@
           "territorial_enclave",
           "military",
           "continental_shelf_eez",
-          "returned_eu_goods",
-          "pending_auth_2026"
+          "returned_eu_goods"
         ],
         "title": "SpecialExemption",
-        "description": "Explicit statutory exemptions mapped to EU TARIC document codes."
+        "description": "Explicit statutory exemptions from CBAM surrender mapped to EU TARIC document codes."
       },
       "Taric10Option": {
         "properties": {
@@ -2622,6 +2844,28 @@
           }
         ]
       },
+      "ProblemErrorCode": {
+        "title": "ProblemErrorCode",
+        "description": "Closed enumeration of stable machine-readable Arriostra error codes.",
+        "type": "string",
+        "enum": [
+          "invalid_input",
+          "missing_api_key",
+          "invalid_api_key",
+          "api_key_expired",
+          "insufficient_permissions",
+          "forbidden_origin",
+          "direct_origin_forbidden",
+          "not_found",
+          "method_not_allowed",
+          "payload_too_large",
+          "electricity_mwh_not_supported_in_v01",
+          "rate_limit_exceeded",
+          "quota_exceeded",
+          "internal_server_error",
+          "upstream_unavailable"
+        ]
+      },
       "ProblemDetail": {
         "title": "ProblemDetail",
         "description": "RFC 9457 / RFC 7807 problem details error envelope.",
@@ -2640,9 +2884,9 @@
             "type": "string",
             "format": "uri",
             "examples": [
-              "https://datatracker.ietf.org/doc/html/rfc9457"
+              "https://cbam.arriostra.com/problems/invalid-input"
             ],
-            "description": "URI reference identifying the problem type."
+            "description": "RFC 9457 problem type URI identifying the specific error condition (e.g. 'https://cbam.arriostra.com/problems/invalid-input')."
           },
           "title": {
             "type": "string",
@@ -2661,7 +2905,7 @@
             "description": "URI path of the request that produced the error."
           },
           "error": {
-            "type": "string",
+            "$ref": "#/components/schemas/ProblemErrorCode",
             "description": "Stable machine-readable Arriostra error code."
           },
           "errors": {
@@ -2727,36 +2971,42 @@
           "type": "string"
         }
       },
+      "Vary": {
+        "description": "Cache key variation headers ('Authorization, X-API-Key' on GET /v1/scope/{code} to isolate anonymous and authenticated responses).",
+        "schema": {
+          "type": "string"
+        }
+      },
       "X-RateLimit-Limit": {
-        "description": "Maximum requests permitted in the active rate-limit window.",
+        "description": "Maximum requests permitted in the active rate-limit window (present when rate-limit state applies).",
         "schema": {
           "type": "integer",
           "minimum": 0
         }
       },
       "X-RateLimit-Remaining": {
-        "description": "Remaining requests in the active rate-limit window.",
+        "description": "Remaining requests in the active rate-limit window (present when authenticated or on 429 responses).",
         "schema": {
           "type": "integer",
           "minimum": 0
         }
       },
       "X-RateLimit-Reset": {
-        "description": "UTC Unix epoch timestamp (seconds) when the rate-limit window resets.",
+        "description": "UTC Unix epoch timestamp (seconds) when the rate-limit window resets (present when authenticated or on 429 responses).",
         "schema": {
           "type": "integer",
           "minimum": 0
         }
       },
       "X-Arriostra-Credits-Cost": {
-        "description": "Credits deducted for this call (0 on scope, errors, and input_required).",
+        "description": "Credits deducted for this call (0 on scope, errors, and input_required; present when authenticated or on billed endpoints).",
         "schema": {
           "type": "integer",
           "minimum": 0
         }
       },
       "X-Arriostra-Credits-Remaining": {
-        "description": "Remaining monthly API key credits after this call.",
+        "description": "Remaining monthly API key credits after this call (present when authenticated with an API key).",
         "schema": {
           "type": "integer",
           "minimum": 0
@@ -2775,7 +3025,7 @@
         }
       },
       "Mcp-Name": {
-        "description": "Sanitized tool name or resource URI invoked (SEP-2243).",
+        "description": "Sanitized tool name or resource URI invoked (SEP-2243; present on tools/call and resources/read).",
         "schema": {
           "type": "string"
         }

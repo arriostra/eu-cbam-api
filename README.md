@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.5` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.6` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -15,10 +15,10 @@ Version: `v0.1.5` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 1. **`GET /v1/scope/{code}`** *(MCP: `cbam_check_scope_and_taric`)*
    - 571 Annex I CN8 codes (576 with **IR (EU) 2026/1740** TARIC10 splits such as `2507008080`, `2523100010/90`, `2523900010/90`), including `27160000` (electrical energy, `quantity_unit: "MWh"`, excluded from the 50 t threshold).
    - Emissions boundary (`direct_only` vs. `direct_and_indirect`, including `26011200` agglomerated iron ores).
-   - 50-tonne cumulative *de minimis* cliff logic (**Reg (EU) 2025/2083**, excluding electricity and hydrogen) and exact EU customs SAD/DUA **TARIC Y** document codes (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, `Y238`).
+   - 50-tonne cumulative *de minimis* cliff logic (**Reg (EU) 2025/2083**, excluding electricity and hydrogen) and exact EU customs SAD/DUA **TARIC Y** document codes (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, and `Y238` via `pending_declarant_auth_2026: true`, which enables provisional clearance without exempting from CBAM surrender).
    - **Official CN 2027 correlation (`IR (EU) 2026/2163`, effective 1 Jan 2027):** recognises new CN 2027 codes `73089053` and `73089058` (split from CN 2026 `73089059`), flags deprecated `73089059`, and identifies all **12 nitrogen fertiliser codes** gaining mandatory supplementary customs unit `kg N`, alongside EEA 2027 unified threshold and 2028 downstream alerts.
 2. **`POST /v1/calculate` & `POST /v1/calculate/batch`** *(MCP: `cbam_calculate_liability`)*
-   - Single line (`POST /v1/calculate`) or batch (`POST /v1/calculate/batch`, billed at **1 credit per calculated line**, up to 25 lines/batch in Public Beta, up to 500 on higher plans) in `default_values` or `actual_emissions` mode, covering 100% of the **572** non-electricity actionable Annex I codes plus new CN 2027 split codes (`73089053`/`73089058`).
+   - Single line (`POST /v1/calculate`) or atomic all-or-nothing batch (`POST /v1/calculate/batch`, billed at **1 credit per calculated line**, 0 credits billed if any line fails, up to 25 lines/batch in Public Beta, up to 500 on higher plans) in `default_values` or `actual_emissions` mode, covering 100% of the **572** non-electricity actionable Annex I codes plus new CN 2027 split codes (`73089053`/`73089058`).
    - Statutory mark-ups under **IR (EU) 2026/1740** (+10% in 2026, +20% in 2027, +30% in 2028+; +1% fertilisers) with automatic *Other countries and territories* fallback.
    - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks.
    - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
@@ -99,7 +99,9 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 | :---: | :--- | :--- |
 | `400` | `invalid_input` | Malformed CN/TARIC code, TARIC10 disambiguation needed, or schema validation failure. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
-| `403` | `insufficient_permissions` / `forbidden_origin` | Valid API key missing module access, or disallowed `Origin` header on `/mcp` (DNS rebinding guard). |
+| `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, disallowed `Origin` header on `/mcp` (DNS rebinding guard), or direct origin access bypassing Cloudflare. |
+| `404` | `not_found` | Unknown route path. |
+| `405` | `method_not_allowed` | Unsupported HTTP method for route. |
 | `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
 | `422` | `electricity_mwh_not_supported_in_v01` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
 | `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`). |
