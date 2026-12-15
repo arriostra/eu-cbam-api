@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.4` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.5` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -28,7 +28,7 @@ Version: `v0.1.4` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 3. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
    - Public discovery (`server/discover`, `initialize`, `ping`, `tools/list`, `resources/list` with `cacheScope: "public"` and 24h `ttlMs`).
    - Resources: `cbam://prices/latest` and `cbam://changelog`.
-   - **MRTR (`resultType: "input_required"`)** when an AI agent passes an ambiguous non-exempt CN8 code requiring TARIC10 disambiguation (returned at `cost=0`, avoiding double-billing).
+   - **Multi-Round-Trip Request (`MRTR`, `resultType: "input_required"`)** when an AI agent passes an ambiguous non-exempt CN8 code requiring TARIC10 disambiguation (returned at `cost=0`, avoiding double-billing).
 
 ---
 

@@ -8,6 +8,22 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.1.5] - 2026-12-15 (Pre-1.0 Enum Stability, Scope Disambiguation & OpenAPI Polish)
+
+### Changed (Public Beta `0.x` pre-1.0 refinement)
+- **Stable SDK-friendly enums:**
+  - `RoundingRule`: replaced draft-tagged `"nearest_whole_certificate_per_draft_Ares_2026_10806938"` with stable `"nearest_whole_certificate"`, moving the legal citation (`Draft Commission IR Ares(2026)10806938 (CBAM certificate rounding)`) to `meta.legal_basis`.
+  - `BenchmarkPeriodIndicator`: converted values to `snake_case` (`"period_1_2026_2027"`, `"period_2_2028_2030"`, `"period_2_provisional_2031_plus"`).
+- **Disambiguated `ScopeResponse` semantics:** Added `annex_i_covered: bool` alongside `in_scope` (`annex_i_covered and origin_exempt_reason is None`), and clarified nullability descriptions (`annex_i_covered=false`) so integrators cleanly distinguish out-of-Annex-I codes from Annex I goods exempt by origin/special exemption.
+- **Multi-year `BatchSummary` rounding:** Made `total_certificates_from_unrounded_sum` nullable (`int | None`), returning `null` alongside `total_estimated_cost_from_unrounded_sum_eur` when non-exempt batch lines span multiple calendar years (CBAM statutory rounding is per annual declaration).
+- **System, error & MCP schema hardening:**
+  - Renamed `RootResponse.version` -> `api_version` (matching `ResponseMeta` and `HealthResponse`), added `format: "uri"` on URL fields, and typed `HealthResponse.status` with `HealthStatus` (`"ok"`, `"degraded"`).
+  - Normalized `ProblemDetail.errors[]` to typed `ValidationErrorItem` (`field`, `message`, `code`, `loc`).
+  - Split `JsonRpcResponse` into a strict OpenAPI `oneOf` (`JsonRpcSuccessResponse` | `JsonRpcErrorResponse`) with `required` fields (`jsonrpc`, `id`, `result`/`error`).
+  - Added `pattern: "^[0-9 .\\-]+$"` to `/v1/scope/{code}` and MCP `code`/`cn_code` inputs, tightened positive-decimal regexes on string branches of `net_mass_t` and `override_certificate_price_eur` to reject `"0"`, documented `Retry-After`, `Cache-Control`, `X-RateLimit-*`, `X-Arriostra-Credits-*`, and `MCP-*` headers in `components.headers`, and fixed OpenAPI description typos/missing descriptions.
+
+---
+
 ## [0.1.4] - 2026-12-15 (Pre-1.0 OpenAPI 3.1, RFC 9457 & SDK Contract Cleanup)
 
 ### Changed (Public Beta `0.x` pre-1.0 refinement)
