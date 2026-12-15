@@ -1,6 +1,6 @@
-# Arriostra: EU CBAM Definitive Regime API & MCP Server (2026-2027)
+# Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.3` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.4` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -17,8 +17,8 @@ Version: `v0.1.3` (Public Beta at `https://cbam.arriostra.com`). Request a free 
    - Emissions boundary (`direct_only` vs. `direct_and_indirect`, including `26011200` agglomerated iron ores).
    - 50-tonne cumulative *de minimis* cliff logic (**Reg (EU) 2025/2083**, excluding electricity and hydrogen) and exact EU customs SAD/DUA **TARIC Y** document codes (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, `Y238`).
    - **Official CN 2027 correlation (`IR (EU) 2026/2163`, effective 1 Jan 2027):** recognises new CN 2027 codes `73089053` and `73089058` (split from CN 2026 `73089059`), flags deprecated `73089059`, and identifies all **12 nitrogen fertiliser codes** gaining mandatory supplementary customs unit `kg N`, alongside EEA 2027 unified threshold and 2028 downstream alerts.
-2. **`POST /v1/calculate`** *(MCP: `cbam_calculate_liability`)*
-   - Single line or batch (billed at **1 credit per calculated line**, up to 25 lines/batch in Public Beta, up to 500 on higher plans) in `default_values` or `actual_emissions` mode, covering 100% of the **572** non-electricity actionable Annex I codes plus new CN 2027 split codes (`73089053`/`73089058`).
+2. **`POST /v1/calculate` & `POST /v1/calculate/batch`** *(MCP: `cbam_calculate_liability`)*
+   - Single line (`POST /v1/calculate`) or batch (`POST /v1/calculate/batch`, billed at **1 credit per calculated line**, up to 25 lines/batch in Public Beta, up to 500 on higher plans) in `default_values` or `actual_emissions` mode, covering 100% of the **572** non-electricity actionable Annex I codes plus new CN 2027 split codes (`73089053`/`73089058`).
    - Statutory mark-ups under **IR (EU) 2026/1740** (+10% in 2026, +20% in 2027, +30% in 2028+; +1% fertilisers) with automatic *Other countries and territories* fallback.
    - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks.
    - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
@@ -73,7 +73,7 @@ See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`e
 | Endpoint | Authentication | Free Beta Quota |
 | :--- | :--- | :--- |
 | `GET /v1/scope/{code}` | Open (unauthenticated by IP) or Bearer / `X-API-Key` | **10 req/day per IP** unauthenticated; with a Beta API key: `cost=0`, **50 req/day** persistent scope limit (counts toward overall `20 req/min` and `100 req/day`) |
-| `POST /v1/calculate` | `Authorization: Bearer <key>` or `X-API-Key` | **100 credits/month** (refilled on day 1 UTC), **1 credit = 1 CBAM calculation line**, single or batch up to **25 lines**, **20 req/min** and **100 req/day** overall; `400`/`422` errors never consume credits |
+| `POST /v1/calculate` & `POST /v1/calculate/batch` | `Authorization: Bearer <key>` or `X-API-Key` | **100 credits/month** (refilled on day 1 UTC), **1 credit = 1 CBAM calculation line**, single (`/v1/calculate`) or batch (`/v1/calculate/batch`) up to **25 lines**, **20 req/min** and **100 req/day** overall; `400`/`422` errors never consume credits |
 | `POST /mcp` (discovery/list/resources) | Public (Origin-validated) | Open for MCP directories and clients (**200 req/day per IP**) |
 | `POST /mcp` (`tools/call`) | `Authorization: Bearer <key>` or `X-API-Key` | Shared monthly pool (`100 credits/month`): `cbam_check_scope_and_taric` shares the **50/day** scope limit at `cost=0`; MRTR `input_required` = `cost=0`; `cbam_calculate_liability` = `cost=1` |
 
@@ -93,14 +93,14 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 - **Included &amp; Capacity Boosts:** Full REST and MCP access, weekly DG TAXUD certificate price updates (`2027+`), annual billing (`2 months free`), and optional tier-scoped same-cycle capacity boosts (`+1,000 cr / 22 €`, `+5,000 cr / 55 €`, `+30,000 cr / 139 €`, all excl. VAT, current cycle only, no rollover).
 - **Support &amp; Custom Volume:** Best-effort asynchronous email support (`support@arriostra.com`, non-binding target of **two (2) business days**, CET/CEST Monday–Friday; no contractual uptime SLA). Need `75,000+` credits/month? Request [Custom / Enterprise via the Production Waitlist](https://arriostra.com/waitlist?tier=custom).
 
-## Error Codes (RFC 7807 `application/problem+json`)
+## Error Codes (RFC 9457 / RFC 7807 `application/problem+json`)
 
 | HTTP Status | Error Code | Description |
 | :---: | :--- | :--- |
 | `400` | `invalid_input` | Malformed CN/TARIC code, TARIC10 disambiguation needed, or schema validation failure. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
 | `403` | `insufficient_permissions` / `forbidden_origin` | Valid API key missing module access, or disallowed `Origin` header on `/mcp` (DNS rebinding guard). |
-| `413` | `payload_too_large` | Request body exceeds the 256 KiB limit (including chunked transfer encoding). |
+| `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
 | `422` | `electricity_mwh_not_supported_in_v01` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
 | `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`). |
 | `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 7807 response). |

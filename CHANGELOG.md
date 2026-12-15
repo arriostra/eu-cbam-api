@@ -8,6 +8,18 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.1.4] - 2026-12-15 (Pre-1.0 OpenAPI 3.1, RFC 9457 & SDK Contract Cleanup)
+
+### Changed (Public Beta `0.x` pre-1.0 refinement)
+- **RFC 9457 / 7807 compliant `ProblemDetail`:** `detail` is now always a human-readable `string` (never a nested object), with `error` and structured extensions (`errors`, `line_index`, `max_batch_lines`, `planned_version`, `retry_after_seconds`, `guidance`, `waitlist_pro_url`) at the root of the JSON body.
+- **Non-polymorphic calculation endpoints:** Split `POST /v1/calculate` (single line, `operationId: calculateLiability`) and `POST /v1/calculate/batch` (batch, `operationId: calculateLiabilityBatch`).
+- **Unified naming & mandatory `import_period`:** Standardized `origin_country_iso2` and `net_mass_t` across `/v1/scope/{code}`, `/v1/calculate`, `DeMinimisAssessment`, and MCP; removed hardcoded `default: "2026-Q3"` on `import_period` and enforced statutory quarterly/weekly regex; aligned `cn_code` `minLength: 8`.
+- **Extensible `MultiYearExposureSimulation.projections`:** Replaced flat `y2027_*` / `y2028_*` keys with `projections: list[YearExposureProjection]` covering `[import_year + 1, import_year + 2]` (bounded `<= 2034`).
+- **Closed enums, typed schemas & `required` consistency:** Added `PriceStatus` (+ `price_period_used`), `Article9EligibleRoute`, `RoundingRule`, `BenchmarkPeriodIndicator`, `Cn2027MigrationStatus`, `Taric10Option`, `HealthResponse`, `RootResponse`, and `JsonRpcResponse`; marked all serialized response fields `required`; added `date`/`date-time` formats, fixed-point Decimal formatting, explicit `operationId`s, `contact`, `externalDocs`, and full OpenAPI 3.1 field descriptions.
+- **Batch YTD & 512 KiB limit:** Added `BatchCalculateRequest.prior_ytd_net_mass_t_by_year`, documented `total_estimated_cost_from_unrounded_sum_eur` nullability, raised body limit to `512 KiB`, and allowed `.` in MCP `JsonRpcRequest.method`.
+
+---
+
 ## [0.1.3] - 2026-12-15 (Multi-Year Simulation Clarity & OpenAPI Descriptions)
 
 ### Changed (Public Beta `0.x` pre-1.0 refinement)

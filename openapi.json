@@ -1,13 +1,18 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "EU CBAM Definitive Regime API (2026-2027)",
-    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks, and 2027-2028 financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
+    "title": "Arriostra EU CBAM Definitive Regime API",
+    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks, and multi-year financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
+    "contact": {
+      "name": "Arriostra Support",
+      "url": "https://arriostra.com/",
+      "email": "support@arriostra.com"
+    },
     "license": {
       "name": "EU Official Data Attribution (CC BY 4.0)",
       "url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "version": "0.1.3"
+    "version": "0.1.4"
   },
   "paths": {
     "/v1/scope/{code}": {
@@ -16,8 +21,8 @@
           "Scope & Customs TARIC"
         ],
         "summary": "Check EU CBAM Annex I scope, 50t de minimis threshold, and TARIC Y code",
-        "description": "Evaluate whether a CN/TARIC code is in CBAM scope and return exact TARIC Y document code.",
-        "operationId": "get_scope_v1_scope__code__get",
+        "description": "Evaluate whether a CN/TARIC code is in CBAM scope and return exact TARIC Y document code.\n\nAccess & quotas: open anonymously (10 req/day per IP, 24h edge cache) or authenticated via\nBearer / X-API-Key (0 credits consumed; 50 req/day persistent limit in Public Beta).",
+        "operationId": "checkScope",
         "parameters": [
           {
             "name": "code",
@@ -33,68 +38,42 @@
             "description": "4/6/8-digit CN or 10-digit TARIC code"
           },
           {
-            "name": "origin",
+            "name": "origin_country_iso2",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 2,
-                  "maxLength": 8
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "ISO 3166-1 alpha-2 origin country code (e.g. TR, CN, NO)",
-              "title": "Origin"
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2,
+              "pattern": "^[A-Za-z]{2}$",
+              "description": "ISO 3166-1 alpha-2 origin country code (e.g. TR, CN, NO) or EU customs territory code (EL, XC, XL)",
+              "title": "Origin Country Iso2"
             },
-            "description": "ISO 3166-1 alpha-2 origin country code (e.g. TR, CN, NO)"
+            "description": "ISO 3166-1 alpha-2 origin country code (e.g. TR, CN, NO) or EU customs territory code (EL, XC, XL)"
           },
           {
             "name": "ytd_net_mass_t",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 1000000000000.0,
-                  "minimum": 0.0
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^\\d+(\\.\\d{1,12})?$",
               "description": "Cumulative YTD net mass imported in tonnes",
               "title": "Ytd Net Mass T"
             },
             "description": "Cumulative YTD net mass imported in tonnes"
           },
           {
-            "name": "shipment_net_mass_t",
+            "name": "net_mass_t",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 1000000000000.0,
-                  "minimum": 1e-06
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^\\d+(\\.\\d{1,12})?$",
               "description": "Current shipment net mass in tonnes (minimum 0.000001 t)",
-              "title": "Shipment Net Mass T"
+              "title": "Net Mass T"
             },
             "description": "Current shipment net mass in tonnes (minimum 0.000001 t)"
           },
@@ -132,7 +111,7 @@
             }
           },
           "400": {
-            "description": "Invalid input payload (RFC 7807)",
+            "description": "Invalid input payload (RFC 9457)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -152,7 +131,7 @@
             }
           },
           "403": {
-            "description": "Insufficient permissions or forbidden origin",
+            "description": "Insufficient API key permissions or direct origin bypass rejected",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -198,22 +177,14 @@
         "tags": [
           "Liability Calculation"
         ],
-        "summary": "Calculate EU CBAM emissions, SEFA adjustment, certificates, and 2027-2028 exposure",
-        "description": "Calculate EU CBAM liability for a single line or batch (billed at 1 credit per line).",
-        "operationId": "post_calculate_v1_calculate_post",
+        "summary": "Calculate EU CBAM liability and multi-year exposure for a single import line",
+        "description": "Calculate EU CBAM liability for a single import line (billed at 1 credit).",
+        "operationId": "calculateLiability",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/CalculateLineRequest"
-                  },
-                  {
-                    "$ref": "#/components/schemas/BatchCalculateRequest"
-                  }
-                ],
-                "title": "Payload"
+                "$ref": "#/components/schemas/CalculateLineRequest"
               }
             }
           },
@@ -225,21 +196,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/SingleCalculateEnvelope"
-                    },
-                    {
-                      "$ref": "#/components/schemas/BatchCalculateEnvelope"
-                    }
-                  ],
-                  "title": "Response Post Calculate V1 Calculate Post"
+                  "$ref": "#/components/schemas/SingleCalculateEnvelope"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid input payload (RFC 7807)",
+            "description": "Invalid input payload (RFC 9457)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -259,7 +222,7 @@
             }
           },
           "403": {
-            "description": "Insufficient permissions or forbidden origin",
+            "description": "Insufficient API key permissions or direct origin bypass rejected",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -289,7 +252,7 @@
             }
           },
           "413": {
-            "description": "Request body exceeds 256 KiB limit",
+            "description": "Request body exceeds 512 KiB limit",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -299,7 +262,117 @@
             }
           },
           "422": {
-            "description": "Electricity (CN 27160000, MWh) calculation deferred to v0.2",
+            "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/calculate/batch": {
+      "post": {
+        "tags": [
+          "Liability Calculation"
+        ],
+        "summary": "Calculate EU CBAM liability and 50t cumulative de minimis for a batch of import lines",
+        "description": "Calculate EU CBAM liability for a batch of import lines (billed at 1 credit per line).",
+        "operationId": "calculateLiabilityBatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchCalculateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchCalculateEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input payload (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly credit quota exceeded",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream verification service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds 512 KiB limit",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -325,8 +398,8 @@
           "MCP Server (2026-07-28)"
         ],
         "summary": "Stateless MCP Server endpoint (Spec 2026-07-28)",
-        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP.",
-        "operationId": "post_mcp_mcp_post",
+        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP (application/json, no SSE).\n\nError & auth semantics:\n- HTTP 400 (RFC 9457 ProblemDetail): malformed HTTP/JSON-RPC envelope\n  (invalid jsonrpc/method/extra fields).\n- HTTP 200 with JSON-RPC `error` (-32601/-32602): unknown method, unknown tool/resource,\n  or non-object arguments.\n- HTTP 200 with `result.isError: true`: domain validation errors (billed at 0 credits).\n- Access: discovery/resources are open (200 req/day per IP); `cbam_check_scope_and_taric`\n  is open (10 req/day per IP) or authenticated (0 credits, 50 req/day Beta);\n  `cbam_calculate_liability` requires an API key (1 credit/call; MRTR = 0).",
+        "operationId": "mcpRpc",
         "requestBody": {
           "content": {
             "application/json": {
@@ -339,15 +412,17 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "JSON-RPC 2.0 response over application/json (result or error).",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JsonRpcResponse"
+                }
               }
             }
           },
           "400": {
-            "description": "Invalid input payload (RFC 7807)",
+            "description": "Invalid input payload (RFC 9457)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -367,7 +442,7 @@
             }
           },
           "403": {
-            "description": "Insufficient permissions or forbidden origin",
+            "description": "Insufficient API key permissions or disallowed HTTP Origin header (DNS rebinding guard)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -400,7 +475,7 @@
             "description": "Accepted JSON-RPC notification"
           },
           "413": {
-            "description": "Request body exceeds 256 KiB limit",
+            "description": "Request body exceeds 512 KiB limit",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -428,16 +503,14 @@
         ],
         "summary": "Public Beta overview and links",
         "description": "Lightweight developer landing payload.",
-        "operationId": "root__get",
+        "operationId": "getApiOverview",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Root  Get"
+                  "$ref": "#/components/schemas/RootResponse"
                 }
               }
             }
@@ -452,7 +525,7 @@
         ],
         "summary": "Machine-readable documentation index for LLMs and AI agents",
         "description": "Serve /llms.txt following the llms.txt convention.",
-        "operationId": "llms_txt_llms_txt_get",
+        "operationId": "getLlmsTxt",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -474,16 +547,14 @@
         ],
         "summary": "Service health and active dataset version",
         "description": "Liveness/readiness probe exposing active dataset_version (zero PII).",
-        "operationId": "health_health_get",
+        "operationId": "getHealth",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Health Health Get"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -498,11 +569,12 @@
         "properties": {
           "claimed": {
             "type": "boolean",
-            "title": "Claimed"
+            "title": "Claimed",
+            "description": "True if a positive Article 9 carbon price deduction was claimed."
           },
           "eligible_route": {
-            "type": "string",
-            "title": "Eligible Route"
+            "$ref": "#/components/schemas/Article9EligibleRoute",
+            "description": "Applicable Article 9 deduction route under IR (EU) 2026/2498."
           },
           "commission_default_carbon_price_published": {
             "anyOf": [
@@ -513,37 +585,45 @@
                 "type": "null"
               }
             ],
-            "title": "Commission Default Carbon Price Published"
+            "title": "Commission Default Carbon Price Published",
+            "description": "Whether Commission default carbon prices are published for default_values (False as ofDec 2026), or null for actual_emissions/exempt."
           },
           "carbon_price_paid_eur_per_tco2e": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Carbon Price Paid Eur Per Tco2E"
+            "title": "Carbon Price Paid Eur Per Tco2E",
+            "description": "Net effective carbon price paid in origin (EUR/tCO2e) supplied by caller, or null if not applicable."
           },
           "effective_secpp_eur_per_t_good": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Effective Secpp Eur Per T Good"
+            "title": "Effective Secpp Eur Per T Good",
+            "description": "Effective Specific Embedded Carbon Price Paid per tonne of good (EUR/t good), or null if not applicable."
           },
           "deduction_certificates": {
             "type": "string",
-            "title": "Deduction Certificates"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Deduction Certificates",
+            "description": "Number of CBAM certificates deducted via Article 9 (unrounded decimal string)."
           },
           "note": {
             "type": "string",
-            "title": "Note"
+            "title": "Note",
+            "description": "Regulatory note on Article 9 eligibility and certification requirements."
           }
         },
         "additionalProperties": false,
@@ -551,11 +631,24 @@
         "required": [
           "claimed",
           "eligible_route",
+          "commission_default_carbon_price_published",
+          "carbon_price_paid_eur_per_tco2e",
+          "effective_secpp_eur_per_t_good",
           "deduction_certificates",
           "note"
         ],
         "title": "Article9Deduction",
         "description": "IR (EU) 2026/2498 Article 9 carbon price deduction details."
+      },
+      "Article9EligibleRoute": {
+        "type": "string",
+        "enum": [
+          "not_applicable_exempt",
+          "default_carbon_price_only",
+          "verified_actual_carbon_price"
+        ],
+        "title": "Article9EligibleRoute",
+        "description": "Eligible Article 9 carbon price deduction route under IR (EU) 2026/2498."
       },
       "BatchCalculateEnvelope": {
         "properties": {
@@ -597,8 +690,37 @@
           "aggregate_de_minimis_by_year": {
             "type": "boolean",
             "title": "Aggregate De Minimis By Year",
-            "description": "Aggregate eligible CBAM net mass across batch lines per import_year when evaluating the 50t cumulative de minimis cliff (Reg (EU) 2025/2083).",
+            "description": "Aggregate eligible CBAM net mass across batch lines per import_year when evaluating the 50t cumulative de minimis cliff (Reg (EU) 2025/2083). When true, pre-batch prior YTD mass per year may be supplied once via prior_ytd_net_mass_t_by_year or consistently on lines of that year (conflicting values for the same year are rejected with HTTP 400).",
             "default": true
+          },
+          "prior_ytd_net_mass_t_by_year": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0.0,
+                      "maximum": 1000000000000.0
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 32,
+                      "pattern": "^\\d+(\\.\\d{1,12})?$"
+                    }
+                  ]
+                },
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^(202[6-9]|203[0-4])$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Ytd Net Mass T By Year",
+            "description": "Optional map of calendar year ('2026'..'2034') to pre-batch cumulative YTD net mass in tonnes when aggregate_de_minimis_by_year=true. Preferred over repeating ytd_net_mass_t on individual lines; conflicts with per-line ytd_net_mass_t return 400."
           }
         },
         "additionalProperties": false,
@@ -613,46 +735,61 @@
         "properties": {
           "line_count": {
             "type": "integer",
-            "title": "Line Count"
+            "title": "Line Count",
+            "description": "Total number of lines evaluated in this batch."
           },
           "total_net_mass_t": {
             "type": "string",
-            "title": "Total Net Mass T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Net Mass T",
+            "description": "Sum of net_mass_t across all lines in the batch (tonnes)."
           },
           "de_minimis_eligible_mass_t": {
             "type": "string",
-            "title": "De Minimis Eligible Mass T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "De Minimis Eligible Mass T",
+            "description": "Sum of net_mass_t across lines eligible for the 50t de minimis threshold (tonnes)."
           },
           "total_certificates_to_surrender": {
             "type": "integer",
-            "title": "Total Certificates To Surrender"
+            "title": "Total Certificates To Surrender",
+            "description": "Sum of per-line rounded whole CBAM certificates to surrender."
           },
           "total_certificates_unrounded": {
             "type": "string",
-            "title": "Total Certificates Unrounded"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Certificates Unrounded",
+            "description": "Sum of per-line unrounded CBAM certificates across all lines."
           },
           "total_certificates_from_unrounded_sum": {
             "type": "integer",
-            "title": "Total Certificates From Unrounded Sum"
+            "title": "Total Certificates From Unrounded Sum",
+            "description": "Portfolio-level whole certificates obtained by rounding total_certificates_unrounded."
           },
           "total_estimated_cost_eur": {
             "type": "string",
-            "title": "Total Estimated Cost Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Estimated Cost Eur",
+            "description": "Sum of per-line estimated_cost_eur across all lines (EUR)."
           },
           "total_estimated_cost_from_unrounded_sum_eur": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Total Estimated Cost From Unrounded Sum Eur"
+            "title": "Total Estimated Cost From Unrounded Sum Eur",
+            "description": "Portfolio-level EUR cost (total_certificates_from_unrounded_sum * certificate_price_eur) when all non-exempt lines share a single certificate price; null when the batch mixes different certificate prices across non-exempt lines."
           },
           "total_isolated_markup_penalty_eur": {
             "type": "string",
-            "title": "Total Isolated Markup Penalty Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Isolated Markup Penalty Eur",
+            "description": "Sum of per-line isolated_markup_penalty_eur across all lines (EUR)."
           }
         },
         "additionalProperties": false,
@@ -665,25 +802,39 @@
           "total_certificates_unrounded",
           "total_certificates_from_unrounded_sum",
           "total_estimated_cost_eur",
+          "total_estimated_cost_from_unrounded_sum_eur",
           "total_isolated_markup_penalty_eur"
         ],
         "title": "BatchSummary",
         "description": "Aggregated portfolio summary across all lines in a batch."
+      },
+      "BenchmarkPeriodIndicator": {
+        "type": "string",
+        "enum": [
+          "(1) 2026-2027",
+          "(2) 2028-2030",
+          "(2) 2028-2030 (provisional proxy for 2031+)"
+        ],
+        "title": "BenchmarkPeriodIndicator",
+        "description": "IR (EU) 2025/2620 benchmark period indicator."
       },
       "CalculateLineRequest": {
         "properties": {
           "cn_code": {
             "type": "string",
             "maxLength": 32,
-            "minLength": 4,
+            "minLength": 8,
+            "pattern": "^[0-9 .\\-]+$",
             "title": "Cn Code",
-            "description": "8-digit CN code or 10-digit TARIC code"
+            "description": "8-digit CN code or 10-digit TARIC code (ASCII digits; spaces, dots, and hyphens are stripped)"
           },
           "origin_country_iso2": {
             "type": "string",
             "maxLength": 2,
             "minLength": 2,
-            "title": "Origin Country Iso2"
+            "pattern": "^[A-Za-z]{2}$",
+            "title": "Origin Country Iso2",
+            "description": "ISO 3166-1 alpha-2 origin country code (e.g. 'TR', 'CN', 'NO') or EU customs territory code ('EL', 'XC', 'XL')"
           },
           "net_mass_t": {
             "anyOf": [
@@ -693,7 +844,9 @@
                 "minimum": 1e-06
               },
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
               }
             ],
             "title": "Net Mass T",
@@ -707,7 +860,9 @@
                 "minimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
               },
               {
                 "type": "null"
@@ -718,11 +873,11 @@
           },
           "import_period": {
             "type": "string",
-            "maxLength": 16,
+            "maxLength": 8,
             "minLength": 7,
+            "pattern": "^(2026-Q[1-4]|(202[7-9]|203[0-4])-W(0[1-9]|[1-4]\\d|5[0-3]))$",
             "title": "Import Period",
-            "description": "Import period (quarterly in 2026: '2026-Q1'..'2026-Q4'; weekly in 2027+: '2027-W01')",
-            "default": "2026-Q3"
+            "description": "Required import period (quarterly in 2026: '2026-Q1'..'2026-Q4'; ISO weekly in 2027-2034: '2027-W01'..'2034-W52')"
           },
           "method": {
             "$ref": "#/components/schemas/CalculationMethod",
@@ -736,7 +891,9 @@
                 "minimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
               },
               {
                 "type": "null"
@@ -766,7 +923,9 @@
                 "minimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
               },
               {
                 "type": "null"
@@ -783,7 +942,9 @@
                 "minimum": 0.01
               },
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
               },
               {
                 "type": "null"
@@ -802,7 +963,8 @@
         "required": [
           "cn_code",
           "origin_country_iso2",
-          "net_mass_t"
+          "net_mass_t",
+          "import_period"
         ],
         "title": "CalculateLineRequest",
         "description": "Input payload for a single CBAM import line."
@@ -810,29 +972,35 @@
       "CalculateLineResult": {
         "properties": {
           "scope_and_customs": {
-            "$ref": "#/components/schemas/ScopeResponse"
+            "$ref": "#/components/schemas/ScopeResponse",
+            "description": "Annex I scope, 50t de minimis, CN 2027 correlation, and TARIC Y code."
           },
           "emissions_calculation": {
             "$ref": "#/components/schemas/EmissionsCalculation"
           },
           "free_allocation_adjustment": {
-            "$ref": "#/components/schemas/FreeAllocationAdjustment"
+            "$ref": "#/components/schemas/FreeAllocationAdjustment",
+            "description": "IR (EU) 2025/2620 SEFA free-allocation adjustment."
           },
           "article_9_carbon_price_deduction": {
-            "$ref": "#/components/schemas/Article9Deduction"
+            "$ref": "#/components/schemas/Article9Deduction",
+            "description": "IR (EU) 2026/2498 Article 9 carbon price deduction."
           },
           "certificates_and_financials": {
-            "$ref": "#/components/schemas/CertificatesAndFinancials"
+            "$ref": "#/components/schemas/CertificatesAndFinancials",
+            "description": "Certificates to surrender, EUR costs, and compliance calendar."
           },
           "multi_year_exposure_simulation": {
-            "$ref": "#/components/schemas/MultiYearExposureSimulation"
+            "$ref": "#/components/schemas/MultiYearExposureSimulation",
+            "description": "Forward multi-year constant-price scenario projections."
           },
           "warnings": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Warnings"
+            "title": "Warnings",
+            "description": "Non-fatal regulatory and calculation advisory warnings (empty list if none)."
           }
         },
         "additionalProperties": false,
@@ -843,7 +1011,8 @@
           "free_allocation_adjustment",
           "article_9_carbon_price_deduction",
           "certificates_and_financials",
-          "multi_year_exposure_simulation"
+          "multi_year_exposure_simulation",
+          "warnings"
         ],
         "title": "CalculateLineResult",
         "description": "Full deterministic CBAM calculation breakdown for one import line."
@@ -861,17 +1030,20 @@
         "properties": {
           "import_period": {
             "type": "string",
-            "title": "Import Period"
+            "title": "Import Period",
+            "description": "Normalized import period ('YYYY-Qn' or 'YYYY-Wnn')."
           },
           "certificate_price_eur": {
             "type": "string",
-            "title": "Certificate Price Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Certificate Price Eur",
+            "description": "CBAM certificate price in EUR/tCO2e applied."
           },
           "price_status": {
-            "type": "string",
-            "title": "Price Status"
+            "$ref": "#/components/schemas/PriceStatus",
+            "description": "Source status of certificate_price_eur."
           },
-          "price_published_date": {
+          "price_period_used": {
             "anyOf": [
               {
                 "type": "string"
@@ -880,15 +1052,31 @@
                 "type": "null"
               }
             ],
-            "title": "Price Published Date"
+            "title": "Price Period Used",
+            "description": "Official DG TAXUD price period used (e.g. '2026-Q3'), or null when price_status='user_override'."
+          },
+          "price_published_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Published Date",
+            "description": "Official DG TAXUD publication date (YYYY-MM-DD), or null when price_status='user_override'."
           },
           "exempt_from_surrender": {
             "type": "boolean",
-            "title": "Exempt From Surrender"
+            "title": "Exempt From Surrender",
+            "description": "True if exempt due to origin, special_exemption, or 50t de minimis."
           },
           "de_minimis_exempt": {
             "type": "boolean",
-            "title": "De Minimis Exempt"
+            "title": "De Minimis Exempt",
+            "description": "True if exempt under the 50-tonne cumulative de minimis threshold."
           },
           "exemption_reason": {
             "anyOf": [
@@ -899,35 +1087,47 @@
                 "type": "null"
               }
             ],
-            "title": "Exemption Reason"
+            "title": "Exemption Reason",
+            "description": "Statutory or de minimis exemption explanation, or null if liable."
           },
           "certificates_unrounded": {
             "type": "string",
-            "title": "Certificates Unrounded"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Certificates Unrounded",
+            "description": "Exact unrounded CBAM certificates after SEFA and Article 9 deductions."
           },
           "certificates_to_surrender": {
             "type": "integer",
-            "title": "Certificates To Surrender"
+            "title": "Certificates To Surrender",
+            "description": "Whole CBAM certificates to surrender (rounded per rounding_rule)."
           },
           "rounding_rule": {
-            "type": "string",
-            "title": "Rounding Rule"
+            "$ref": "#/components/schemas/RoundingRule",
+            "description": "Statutory whole-certificate rounding rule applied."
           },
           "estimated_cost_eur": {
             "type": "string",
-            "title": "Estimated Cost Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Eur",
+            "description": "Estimated CBAM cost in EUR (certificates_to_surrender * price)."
           },
           "estimated_cost_unrounded_eur": {
             "type": "string",
-            "title": "Estimated Cost Unrounded Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Unrounded Eur",
+            "description": "Estimated CBAM cost in EUR before whole-certificate rounding."
           },
           "cost_per_tonne_eur": {
             "type": "string",
-            "title": "Cost Per Tonne Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cost Per Tonne Eur",
+            "description": "Estimated CBAM cost in EUR per tonne of net_mass_t."
           },
           "isolated_markup_penalty_eur": {
             "type": "string",
-            "title": "Isolated Markup Penalty Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Isolated Markup Penalty Eur",
+            "description": "Incremental EUR cost attributable to the statutory IR (EU) 2026/1740 mark-up."
           },
           "if_threshold_exceeded_hypothetical": {
             "anyOf": [
@@ -937,10 +1137,12 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Hypothetical liability if annual cumulative mass later exceeds 50 t; null when not de_minimis_exempt."
           },
           "compliance_calendar": {
-            "$ref": "#/components/schemas/ComplianceCalendar"
+            "$ref": "#/components/schemas/ComplianceCalendar",
+            "description": "Dynamic EU CBAM compliance milestones for the import year."
           }
         },
         "additionalProperties": false,
@@ -949,6 +1151,7 @@
           "import_period",
           "certificate_price_eur",
           "price_status",
+          "price_period_used",
           "price_published_date",
           "exempt_from_surrender",
           "de_minimis_exempt",
@@ -966,31 +1169,54 @@
         "title": "CertificatesAndFinancials",
         "description": "Certificates to surrender, EUR cost breakdown, and compliance calendar."
       },
+      "Cn2027MigrationStatus": {
+        "type": "string",
+        "enum": [
+          "not_in_cbam_scope",
+          "unchanged_in_cn_2027",
+          "contains_cn_2027_changes",
+          "split_in_cn_2027",
+          "new_cn_2027_code_from_2026_split",
+          "supplementary_unit_kg_n_added_2027"
+        ],
+        "title": "Cn2027MigrationStatus",
+        "description": "Official IR (EU) 2026/2163 CN 2026 <-> CN 2027 migration status."
+      },
       "ComplianceCalendar": {
         "properties": {
           "import_year": {
             "type": "integer",
-            "title": "Import Year"
+            "title": "Import Year",
+            "description": "Calendar year of import."
           },
           "certificate_sales_open": {
             "type": "string",
-            "title": "Certificate Sales Open"
+            "format": "date",
+            "title": "Certificate Sales Open",
+            "description": "Date (YYYY-MM-DD) when EU Member State certificate sales open for this year."
           },
           "annual_declaration_and_surrender_deadline": {
             "type": "string",
-            "title": "Annual Declaration And Surrender Deadline"
+            "format": "date",
+            "title": "Annual Declaration And Surrender Deadline",
+            "description": "Statutory deadline (YYYY-MM-DD, 30 Sep of year+1) for annual declaration and surrender."
           },
           "repurchase_deadline": {
             "type": "string",
-            "title": "Repurchase Deadline"
+            "format": "date",
+            "title": "Repurchase Deadline",
+            "description": "Statutory deadline (YYYY-MM-DD, 31 Oct of year+1) to request excess certificate repurchase."
           },
           "cancellation_date_vintage": {
             "type": "string",
-            "title": "Cancellation Date Vintage"
+            "format": "date",
+            "title": "Cancellation Date Vintage",
+            "description": "Date (YYYY-MM-DD, 1 Nov of year+1) when un-surrendered vintage certificates are cancelled."
           },
           "quarterly_50pct_holding_applies": {
             "type": "boolean",
-            "title": "Quarterly 50Pct Holding Applies"
+            "title": "Quarterly 50Pct Holding Applies",
+            "description": "True from 2027 onwards when Art. 22(2) 50% quarter-end holding applies."
           }
         },
         "additionalProperties": false,
@@ -1010,34 +1236,40 @@
         "properties": {
           "eligible_sector": {
             "type": "boolean",
-            "title": "Eligible Sector"
+            "title": "Eligible Sector",
+            "description": "True for cement, fertilisers, iron_and_steel, and aluminium; False for electricity andhydrogen."
           },
           "threshold_tonnes": {
             "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Threshold Tonnes",
-            "default": "50"
+            "description": "Statutory annual cumulative de minimis mass threshold in tonnes ('50')."
           },
-          "shipment_net_mass_t": {
+          "net_mass_t": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Shipment Net Mass T"
+            "title": "Net Mass T",
+            "description": "Current shipment net mass in tonnes (fixed-point decimal string), or null if omitted."
           },
           "cumulative_ytd_mass_t": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Cumulative Ytd Mass T"
+            "title": "Cumulative Ytd Mass T",
+            "description": "Combined prior YTD + current shipment net mass in tonnes (fixed-point decimal string),or null if omitted."
           },
           "threshold_exceeded": {
             "anyOf": [
@@ -1048,11 +1280,13 @@
                 "type": "null"
               }
             ],
-            "title": "Threshold Exceeded"
+            "title": "Threshold Exceeded",
+            "description": "True if cumulative_ytd_mass_t > 50 t, False if <= 50 t, or null when mass was not provided."
           },
           "retroactive_full_year_triggered": {
             "type": "boolean",
-            "title": "Retroactive Full Year Triggered"
+            "title": "Retroactive Full Year Triggered",
+            "description": "True when exceeding 50 t triggers retroactive CBAM liability for all imports from 1 Jan of import_year."
           },
           "recommended_taric_document_code": {
             "anyOf": [
@@ -1063,7 +1297,8 @@
                 "type": "null"
               }
             ],
-            "title": "Recommended Taric Document Code"
+            "title": "Recommended Taric Document Code",
+            "description": "Recommended EU customs SAD/DUA TARIC document code (e.g. Y128, Y137, Y237, Y134, Y135,Y136, Y238), or null for non-EU Annex III countries."
           },
           "alternative_if_under_50t": {
             "anyOf": [
@@ -1074,18 +1309,21 @@
                 "type": "null"
               }
             ],
-            "title": "Alternative If Under 50T"
+            "title": "Alternative If Under 50T",
+            "description": "TARIC exemption code ('Y137') if importer remains <= 50 t for the full calendar year, or null if sector is ineligible."
           },
           "note": {
             "type": "string",
-            "title": "Note"
+            "title": "Note",
+            "description": "Human-readable regulatory explanation of the 50-tonne threshold outcome."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "eligible_sector",
-          "shipment_net_mass_t",
+          "threshold_tonnes",
+          "net_mass_t",
           "cumulative_ytd_mass_t",
           "threshold_exceeded",
           "retroactive_full_year_triggered",
@@ -1100,31 +1338,43 @@
         "properties": {
           "certificates_unrounded": {
             "type": "string",
-            "title": "Certificates Unrounded"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Certificates Unrounded",
+            "description": "Hypothetical unrounded certificates if 50t threshold is exceeded."
           },
           "certificates_to_surrender": {
             "type": "integer",
-            "title": "Certificates To Surrender"
+            "title": "Certificates To Surrender",
+            "description": "Hypothetical whole certificates if 50t threshold is exceeded."
           },
           "estimated_cost_eur": {
             "type": "string",
-            "title": "Estimated Cost Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Eur",
+            "description": "Hypothetical EUR cost (rounded certificates * certificate_price_eur)."
           },
           "estimated_cost_unrounded_eur": {
             "type": "string",
-            "title": "Estimated Cost Unrounded Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Unrounded Eur",
+            "description": "Hypothetical EUR cost before whole-certificate rounding."
           },
           "cost_per_tonne_eur": {
             "type": "string",
-            "title": "Cost Per Tonne Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cost Per Tonne Eur",
+            "description": "Hypothetical EUR cost per tonne of net_mass_t."
           },
           "isolated_markup_penalty_eur": {
             "type": "string",
-            "title": "Isolated Markup Penalty Eur"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Isolated Markup Penalty Eur",
+            "description": "Hypothetical EUR cost attributable solely to the statutory default mark-up."
           },
           "note": {
             "type": "string",
-            "title": "Note"
+            "title": "Note",
+            "description": "Explanation of the retroactive 50t cliff effect under Reg (EU) 2025/2083."
           }
         },
         "additionalProperties": false,
@@ -1153,16 +1403,18 @@
       "EmissionsCalculation": {
         "properties": {
           "method": {
-            "type": "string",
-            "title": "Method"
+            "$ref": "#/components/schemas/CalculationMethod",
+            "description": "Emissions reporting method used ('default_values' or 'actual_emissions')."
           },
           "origin_country_iso2": {
             "type": "string",
-            "title": "Origin Country Iso2"
+            "title": "Origin Country Iso2",
+            "description": "Normalized 2-letter origin country code used for lookup ('EL' -> 'GR')."
           },
           "fallback_other_countries_used": {
             "type": "boolean",
-            "title": "Fallback Other Countries Used"
+            "title": "Fallback Other Countries Used",
+            "description": "True if IR (EU) 2026/1740 'Other countries and territories' fallback was used."
           },
           "production_route_indicator": {
             "anyOf": [
@@ -1173,38 +1425,50 @@
                 "type": "null"
               }
             ],
-            "title": "Production Route Indicator"
+            "title": "Production Route Indicator",
+            "description": "Matched or inferred production route indicator (e.g. '(C)', '(E)'), or null if route- agnostic."
           },
           "default_base_tco2e_per_t": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Default Base Tco2E Per T"
+            "title": "Default Base Tco2E Per T",
+            "description": "Base IR (EU) 2026/1740 default value before mark-up (tCO2e/t), or null for actual_emissions."
           },
           "markup_rate": {
             "type": "string",
-            "title": "Markup Rate"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Markup Rate",
+            "description": "Statutory mark-up rate applied to default_base (e.g. '0.10' for +10%, '0.01' for fertilisers)."
           },
           "markup_tco2e_per_t": {
             "type": "string",
-            "title": "Markup Tco2E Per T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Markup Tco2E Per T",
+            "description": "Absolute mark-up added per tonne (tCO2e/t); '0.0000' for actual_emissions."
           },
           "effective_see_tco2e_per_t": {
             "type": "string",
-            "title": "Effective See Tco2E Per T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Effective See Tco2E Per T",
+            "description": "Effective specific embedded emissions (tCO2e/t) after mark-up."
           },
           "gross_embedded_emissions_tco2e": {
             "type": "string",
-            "title": "Gross Embedded Emissions Tco2E"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Gross Embedded Emissions Tco2E",
+            "description": "Gross embedded emissions (effective_see_tco2e_per_t * net_mass_t, tCO2e)."
           },
           "verification_required": {
             "type": "boolean",
-            "title": "Verification Required"
+            "title": "Verification Required",
+            "description": "True when accredited Art. 18 verification is required (actual_emissions)."
           }
         },
         "additionalProperties": false,
@@ -1229,7 +1493,7 @@
           "not_applicable_exempt": {
             "type": "boolean",
             "title": "Not Applicable Exempt",
-            "default": false
+            "description": "True when shipment is origin/statutorily exempt and SEFA does not apply."
           },
           "benchmark_column": {
             "anyOf": [
@@ -1244,7 +1508,8 @@
                 "type": "null"
               }
             ],
-            "title": "Benchmark Column"
+            "title": "Benchmark Column",
+            "description": "IR (EU) 2025/2620 benchmark column applied: 'A' (actual_emissions) or 'B' (default_values), or null if exempt."
           },
           "matched_benchmark_route": {
             "anyOf": [
@@ -1255,37 +1520,50 @@
                 "type": "null"
               }
             ],
-            "title": "Matched Benchmark Route"
+            "title": "Matched Benchmark Route",
+            "description": "Matched IR (EU) 2025/2620 benchmark route label, or null if route-agnostic or exempt."
           },
           "cbam_benchmark_tco2e_per_t": {
             "type": "string",
-            "title": "Cbam Benchmark Tco2E Per T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cbam Benchmark Tco2E Per T",
+            "description": "Official IR (EU) 2025/2620 CBAM benchmark value (tCO2e/t)."
           },
           "benchmark_period_indicator": {
-            "type": "string",
-            "title": "Benchmark Period Indicator"
+            "$ref": "#/components/schemas/BenchmarkPeriodIndicator",
+            "description": "Benchmark period applied: '(1) 2026-2027', '(2) 2028-2030', or provisional proxy for 2031+."
           },
           "cbam_factor": {
             "type": "string",
-            "title": "Cbam Factor"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cbam Factor",
+            "description": "Free-allocation phase-out CBAM factor under Art. 10a(1a) Directive 2003/87/EC (e.g. '0.975' in 2026)."
           },
           "cscf": {
             "type": "string",
-            "title": "Cscf"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cscf",
+            "description": "Cross-sectoral correction factor under Implementing Decision (EU) 2026/1862 ('1.000' for 2026-2030)."
           },
           "sefa_tco2e_per_t": {
             "type": "string",
-            "title": "Sefa Tco2E Per T"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Sefa Tco2E Per T",
+            "description": "Specific embedded free-allocation adjustment per tonne (cbam_factor * cscf * cbam_benchmark, tCO2e/t)."
           },
           "total_faa_tco2e": {
             "type": "string",
-            "title": "Total Faa Tco2E"
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Faa Tco2E",
+            "description": "Total free-allocation adjustment deducted from gross emissions (sefa_tco2e_per_t * net_mass_t, tCO2e)."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "not_applicable_exempt",
           "benchmark_column",
+          "matched_benchmark_route",
           "cbam_benchmark_tco2e_per_t",
           "benchmark_period_indicator",
           "cbam_factor",
@@ -1295,6 +1573,101 @@
         ],
         "title": "FreeAllocationAdjustment",
         "description": "IR (EU) 2025/2620 SEFA free-allocation adjustment breakdown."
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Service health status ('ok')."
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "description": "Running API semantic version."
+          },
+          "dataset_version": {
+            "type": "string",
+            "title": "Dataset Version",
+            "description": "Active DG TAXUD dataset SHA-256 fingerprint."
+          },
+          "latest_price_period": {
+            "type": "string",
+            "title": "Latest Price Period",
+            "description": "Most recent official CBAM certificate price period."
+          },
+          "latest_price_eur": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Latest Price Eur",
+            "description": "Most recent official CBAM certificate price in EUR."
+          },
+          "cn_2027_correlation_effective_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Cn 2027 Correlation Effective Date",
+            "description": "Effective date (YYYY-MM-DD) of IR (EU) 2026/2163 CN 2027 correlation."
+          },
+          "covered_cn8_count": {
+            "type": "integer",
+            "title": "Covered Cn8 Count",
+            "description": "Total Annex I CN8 codes indexed."
+          },
+          "countries_count": {
+            "type": "integer",
+            "title": "Countries Count",
+            "description": "Total origin countries in IR (EU) 2026/1740 dataset."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "api_version",
+          "dataset_version",
+          "latest_price_period",
+          "latest_price_eur",
+          "cn_2027_correlation_effective_date",
+          "covered_cn8_count",
+          "countries_count"
+        ],
+        "title": "HealthResponse",
+        "description": "Service liveness/readiness probe payload exposing active dataset metadata (zero PII)."
+      },
+      "JsonRpcError": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "Standard JSON-RPC 2.0 error code (e.g. -32601, -32602)."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Human-readable JSON-RPC error summary."
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data",
+            "description": "Optional structured error metadata."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "JsonRpcError",
+        "description": "JSON-RPC 2.0 error object."
       },
       "JsonRpcRequest": {
         "properties": {
@@ -1322,7 +1695,7 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 1,
-            "pattern": "^[a-zA-Z0-9/_:-]+$",
+            "pattern": "^[a-zA-Z0-9/._:-]+$",
             "title": "Method"
           },
           "params": {
@@ -1346,67 +1719,85 @@
         "title": "JsonRpcRequest",
         "description": "Minimal strict JSON-RPC 2.0 request envelope."
       },
+      "JsonRpcResponse": {
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "const": "2.0",
+            "title": "Jsonrpc",
+            "description": "JSON-RPC protocol version.",
+            "default": "2.0"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Correlated request id from JsonRpcRequest."
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result",
+            "description": "Method result payload (present on success or tool isError)."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonRpcError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "JSON-RPC error object (mutually exclusive with result)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "JsonRpcResponse",
+        "description": "JSON-RPC 2.0 response envelope returned over application/json."
+      },
       "MultiYearExposureSimulation": {
         "properties": {
           "is_scenario_estimate": {
             "type": "boolean",
             "title": "Is Scenario Estimate",
-            "description": "True because 2027-2028 figures are constant-price scenario projections rather than statutory filings."
+            "description": "True because forward-year figures are constant-price scenario projections rather than statutory filings."
           },
           "assumptions": {
             "type": "string",
             "title": "Assumptions",
             "description": "Human-readable summary of constant price, period benchmarks, CBAM factors, mark-ups/SEE basis, and Art. 22(2) holding semantics used in the projection."
           },
-          "y2027_cbam_benchmark_tco2e_per_t": {
-            "type": "string",
-            "title": "Y2027 Cbam Benchmark Tco2E Per T",
-            "description": "Official IR (EU) 2025/2620 period (1) benchmark applied for 2027 (tCO2e/t)."
-          },
-          "y2027_certificates_rounded": {
-            "type": "integer",
-            "title": "Y2027 Certificates Rounded",
-            "description": "Projected whole CBAM certificates to surrender for this line's net_mass_t in 2027."
-          },
-          "y2027_est_cost_eur": {
-            "type": "string",
-            "title": "Y2027 Est Cost Eur",
-            "description": "Projected 2027 CBAM cost in EUR (rounded certificates x constant certificate price)."
-          },
-          "y2027_est_cost_unrounded_eur": {
-            "type": "string",
-            "title": "Y2027 Est Cost Unrounded Eur",
-            "description": "Projected 2027 CBAM cost in EUR before whole-certificate rounding."
-          },
-          "y2027_quarter_end_50pct_holding_eur": {
-            "type": "string",
-            "title": "Y2027 Quarter End 50Pct Holding Eur",
-            "description": "Estimated 50% quarter-end CBAM certificate holding in EUR for this line's net_mass_t under Art. 22(2) Reg (EU) 2023/956 (applies cumulatively to YTD imports from 1 Jan to quarter-end from 2027, not as a repeating quarterly fee)."
-          },
-          "y2028_cbam_benchmark_tco2e_per_t": {
-            "type": "string",
-            "title": "Y2028 Cbam Benchmark Tco2E Per T",
-            "description": "Official IR (EU) 2025/2620 period (2) benchmark applied for 2028 (tCO2e/t)."
-          },
-          "y2028_certificates_rounded": {
-            "type": "integer",
-            "title": "Y2028 Certificates Rounded",
-            "description": "Projected whole CBAM certificates to surrender for this line's net_mass_t in 2028."
-          },
-          "y2028_est_cost_eur": {
-            "type": "string",
-            "title": "Y2028 Est Cost Eur",
-            "description": "Projected 2028 CBAM cost in EUR (rounded certificates x constant certificate price)."
-          },
-          "y2028_est_cost_unrounded_eur": {
-            "type": "string",
-            "title": "Y2028 Est Cost Unrounded Eur",
-            "description": "Projected 2028 CBAM cost in EUR before whole-certificate rounding."
-          },
           "break_even_actual_emissions_same_benchmark_tco2e_per_t": {
             "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Break Even Actual Emissions Same Benchmark Tco2E Per T",
             "description": "Specific embedded emissions threshold (tCO2e/t) below which verified actual emissions beat the current effective SEE under the same benchmark."
+          },
+          "projections": {
+            "items": {
+              "$ref": "#/components/schemas/YearExposureProjection"
+            },
+            "type": "array",
+            "title": "Projections",
+            "description": "Ordered forward-year scenario projections for [import_year + 1, import_year + 2] (bounded to <= 2034)."
           }
         },
         "additionalProperties": false,
@@ -1414,56 +1805,68 @@
         "required": [
           "is_scenario_estimate",
           "assumptions",
-          "y2027_cbam_benchmark_tco2e_per_t",
-          "y2027_certificates_rounded",
-          "y2027_est_cost_eur",
-          "y2027_est_cost_unrounded_eur",
-          "y2027_quarter_end_50pct_holding_eur",
-          "y2028_cbam_benchmark_tco2e_per_t",
-          "y2028_certificates_rounded",
-          "y2028_est_cost_eur",
-          "y2028_est_cost_unrounded_eur",
-          "break_even_actual_emissions_same_benchmark_tco2e_per_t"
+          "break_even_actual_emissions_same_benchmark_tco2e_per_t",
+          "projections"
         ],
         "title": "MultiYearExposureSimulation",
-        "description": "2027-2028 constant-price exposure and Art. 22(2) 50% quarter-end holding simulation."
+        "description": "Forward multi-year constant-price exposure and Art. 22(2) 50% quarter-end holding \"\n\"simulation."
+      },
+      "PriceStatus": {
+        "type": "string",
+        "enum": [
+          "official_published",
+          "latest_official_fallback",
+          "user_override"
+        ],
+        "title": "PriceStatus",
+        "description": "Source status of the applied CBAM certificate price."
       },
       "ResponseMeta": {
         "properties": {
           "api_version": {
             "type": "string",
-            "title": "Api Version"
+            "title": "Api Version",
+            "description": "Running Arriostra EU CBAM API semantic version."
           },
           "dataset_version": {
             "type": "string",
-            "title": "Dataset Version"
+            "title": "Dataset Version",
+            "description": "Deterministic SHA-256 fingerprint of active DG TAXUD dataset tables."
           },
           "latest_price_period": {
             "type": "string",
-            "title": "Latest Price Period"
+            "title": "Latest Price Period",
+            "description": "Most recent official DG TAXUD CBAM certificate price period available (e.g. '2026-Q3')."
           },
           "prices_updated_at_utc": {
             "type": "string",
-            "title": "Prices Updated At Utc"
+            "format": "date-time",
+            "title": "Prices Updated At Utc",
+            "description": "UTC ISO-8601 timestamp when official certificate prices were last updated."
           },
           "generated_at_utc": {
             "type": "string",
-            "title": "Generated At Utc"
+            "format": "date-time",
+            "title": "Generated At Utc",
+            "description": "UTC ISO-8601 timestamp when this stateless response was generated."
           },
           "legal_basis": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Legal Basis"
+            "title": "Legal Basis",
+            "description": "EU CBAM regulations and implementing acts backing this calculation."
           },
           "legal_attribution": {
             "type": "string",
-            "title": "Legal Attribution"
+            "title": "Legal Attribution",
+            "description": "Mandatory EU Official Data Attribution (CC BY 4.0)."
           },
           "non_binding_disclaimer": {
             "type": "string",
-            "title": "Non Binding Disclaimer"
+            "title": "Non Binding Disclaimer",
+            "description": "Statutory disclaimer clarifying informational non-accredited nature."
           }
         },
         "additionalProperties": false,
@@ -1480,6 +1883,84 @@
         ],
         "title": "ResponseMeta",
         "description": "Standard auditability and legal attribution block attached to every response."
+      },
+      "RootResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Service name."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Running API semantic version."
+          },
+          "dataset_version": {
+            "type": "string",
+            "title": "Dataset Version",
+            "description": "Active DG TAXUD dataset SHA-256 fingerprint."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Service lifecycle stage (e.g. 'public_beta')."
+          },
+          "docs_url": {
+            "type": "string",
+            "title": "Docs Url",
+            "description": "Interactive OpenAPI / Swagger UI URL."
+          },
+          "openapi_url": {
+            "type": "string",
+            "title": "Openapi Url",
+            "description": "OpenAPI 3.1 JSON specification URL."
+          },
+          "llms_txt_url": {
+            "type": "string",
+            "title": "Llms Txt Url",
+            "description": "Machine-readable /llms.txt index URL."
+          },
+          "mcp_endpoint": {
+            "type": "string",
+            "title": "Mcp Endpoint",
+            "description": "Stateless Streamable HTTP MCP endpoint URL."
+          },
+          "beta_key_url": {
+            "type": "string",
+            "title": "Beta Key Url",
+            "description": "Self-serve Public Beta API key portal URL."
+          },
+          "waitlist_pro_url": {
+            "type": "string",
+            "title": "Waitlist Pro Url",
+            "description": "Production tiers waitlist URL."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "dataset_version",
+          "status",
+          "docs_url",
+          "openapi_url",
+          "llms_txt_url",
+          "mcp_endpoint",
+          "beta_key_url",
+          "waitlist_pro_url"
+        ],
+        "title": "RootResponse",
+        "description": "Developer overview and discovery links payload."
+      },
+      "RoundingRule": {
+        "type": "string",
+        "enum": [
+          "nearest_whole_certificate_per_draft_Ares_2026_10806938"
+        ],
+        "title": "RoundingRule",
+        "description": "Statutory CBAM certificate rounding rule."
       },
       "ScopeEnvelope": {
         "properties": {
@@ -1503,11 +1984,13 @@
         "properties": {
           "input_code": {
             "type": "string",
-            "title": "Input Code"
+            "title": "Input Code",
+            "description": "Raw CN or TARIC code supplied by the caller."
           },
           "normalized_code": {
             "type": "string",
-            "title": "Normalized Code"
+            "title": "Normalized Code",
+            "description": "ASCII digits-only normalized 4/6/8/10-digit code."
           },
           "cn8_code": {
             "anyOf": [
@@ -1518,11 +2001,13 @@
                 "type": "null"
               }
             ],
-            "title": "Cn8 Code"
+            "title": "Cn8 Code",
+            "description": "8-digit CN parent code for 8/10-digit lookups, or null for 4/6-digit prefix."
           },
           "in_scope": {
             "type": "boolean",
-            "title": "In Scope"
+            "title": "In Scope",
+            "description": "True if covered by EU CBAM Annex I and not exempt due to origin or special_exemption."
           },
           "sector": {
             "anyOf": [
@@ -1532,7 +2017,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Canonical EU CBAM Annex I sector, or null if out of scope."
           },
           "quantity_unit": {
             "anyOf": [
@@ -1547,7 +2033,8 @@
                 "type": "null"
               }
             ],
-            "title": "Quantity Unit"
+            "title": "Quantity Unit",
+            "description": "Statutory CBAM reporting unit ('tonnes' for goods, 'MWh' for electricity 27160000), ornull if out of scope."
           },
           "description": {
             "anyOf": [
@@ -1558,7 +2045,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Official CN/TARIC description or prefix summary, or null if out of scope."
           },
           "emissions_boundary": {
             "anyOf": [
@@ -1568,7 +2056,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Annex II Reg (EU) 2023/956 emissions boundary ('direct_only' vs 'direct_and_indirect'), or null if out of scope."
           },
           "emissions_boundary_basis": {
             "anyOf": [
@@ -1579,21 +2068,21 @@
                 "type": "null"
               }
             ],
-            "title": "Emissions Boundary Basis"
+            "title": "Emissions Boundary Basis",
+            "description": "Legal citation for emissions_boundary, or null if out of scope."
           },
           "taric10_disambiguation_required": {
             "type": "boolean",
-            "title": "Taric10 Disambiguation Required"
+            "title": "Taric10 Disambiguation Required",
+            "description": "True when a split CN8 code requires selecting one of taric10_options before liability calculation."
           },
           "taric10_options": {
             "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/Taric10Option"
             },
             "type": "array",
-            "title": "Taric10 Options"
+            "title": "Taric10 Options",
+            "description": "Valid 10-digit TARIC sub-codes when taric10_disambiguation_required is True; empty list otherwise."
           },
           "prefix_matches_count": {
             "anyOf": [
@@ -1604,7 +2093,8 @@
                 "type": "null"
               }
             ],
-            "title": "Prefix Matches Count"
+            "title": "Prefix Matches Count",
+            "description": "Number of covered CN8 sub-codes under a 4/6-digit heading prefix; null for 8/10-digit lookups."
           },
           "origin_country_iso2": {
             "anyOf": [
@@ -1615,7 +2105,8 @@
                 "type": "null"
               }
             ],
-            "title": "Origin Country Iso2"
+            "title": "Origin Country Iso2",
+            "description": "Normalized 2-letter origin country code (e.g. 'EL' normalized to 'GR'), or null if omitted."
           },
           "origin_exempt_reason": {
             "anyOf": [
@@ -1626,7 +2117,8 @@
                 "type": "null"
               }
             ],
-            "title": "Origin Exempt Reason"
+            "title": "Origin Exempt Reason",
+            "description": "Statutory reason if origin or special_exemption exempts the shipment from CBAM surrender, or null otherwise."
           },
           "de_minimis_50t": {
             "anyOf": [
@@ -1636,7 +2128,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "50-tonne cumulative de minimis cliff assessment (Reg (EU) 2025/2083), or null for prefix/out-of-scope lookups."
           },
           "eea_2027_tin_note": {
             "anyOf": [
@@ -1647,26 +2140,30 @@
                 "type": "null"
               }
             ],
-            "title": "Eea 2027 Tin Note"
+            "title": "Eea 2027 Tin Note",
+            "description": "Advisory note when import_year >= 2027 or origin is NO/IS regarding unified EEA 50t aggregation and TIN acceptance."
           },
           "cn_2027_migration_status": {
-            "type": "string",
-            "title": "Cn 2027 Migration Status"
+            "$ref": "#/components/schemas/Cn2027MigrationStatus",
+            "description": "IR (EU) 2026/2163 CN 2026 <-> CN 2027 migration status."
           },
           "cn_2027_migration_note": {
             "type": "string",
-            "title": "Cn 2027 Migration Note"
+            "title": "Cn 2027 Migration Note",
+            "description": "Summary of any 1 Jan 2027 CN code split or supplementary unit change."
           },
           "cn_2027_correlated_codes": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Cn 2027 Correlated Codes"
+            "title": "Cn 2027 Correlated Codes",
+            "description": "Correlated CN 2027 successor codes (or parent CN 2026 code); empty list if unchanged."
           },
           "downstream_2028_note": {
             "type": "string",
-            "title": "Downstream 2028 Note"
+            "title": "Downstream 2028 Note",
+            "description": "Advisory note regarding the planned 1 Jan 2028 downstream steel/aluminium extension (IP/26/2634)."
           }
         },
         "additionalProperties": false,
@@ -1677,16 +2174,20 @@
           "cn8_code",
           "in_scope",
           "sector",
+          "quantity_unit",
           "description",
           "emissions_boundary",
           "emissions_boundary_basis",
           "taric10_disambiguation_required",
+          "taric10_options",
+          "prefix_matches_count",
           "origin_country_iso2",
           "origin_exempt_reason",
           "de_minimis_50t",
           "eea_2027_tin_note",
           "cn_2027_migration_status",
           "cn_2027_migration_note",
+          "cn_2027_correlated_codes",
           "downstream_2028_note"
         ],
         "title": "ScopeResponse",
@@ -1736,37 +2237,178 @@
         "title": "SpecialExemption",
         "description": "Explicit statutory exemptions mapped to EU TARIC document codes."
       },
+      "Taric10Option": {
+        "properties": {
+          "taric10_code": {
+            "type": "string",
+            "title": "Taric10 Code",
+            "description": "10-digit TARIC code required for customs declaration and calculation."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Official EU TARIC10 goods description."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "taric10_code",
+          "description"
+        ],
+        "title": "Taric10Option",
+        "description": "Valid 10-digit TARIC sub-code option for an ambiguous split CN8 heading."
+      },
+      "YearExposureProjection": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "Projected calendar year (e.g. 2027, 2028)."
+          },
+          "cbam_benchmark_tco2e_per_t": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cbam Benchmark Tco2E Per T",
+            "description": "Official IR (EU) 2025/2620 benchmark for this projected year (tCO2e/t)."
+          },
+          "benchmark_period_indicator": {
+            "$ref": "#/components/schemas/BenchmarkPeriodIndicator",
+            "description": "IR (EU) 2025/2620 benchmark period applied for this projected year."
+          },
+          "cbam_factor": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cbam Factor",
+            "description": "CBAM free-allocation phase-out factor for this projected year."
+          },
+          "markup_rate": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Markup Rate",
+            "description": "Effective default-value mark-up rate for this projected year ('0.00' for actual_emissions/exempt)."
+          },
+          "certificates_unrounded": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Certificates Unrounded",
+            "description": "Projected unrounded CBAM certificates for this line's net_mass_t in this year."
+          },
+          "certificates_to_surrender": {
+            "type": "integer",
+            "title": "Certificates To Surrender",
+            "description": "Projected whole CBAM certificates to surrender for this line's net_mass_t in this year."
+          },
+          "estimated_cost_eur": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Eur",
+            "description": "Projected CBAM cost in EUR (certificates_to_surrender * constant price)."
+          },
+          "estimated_cost_unrounded_eur": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Estimated Cost Unrounded Eur",
+            "description": "Projected CBAM cost in EUR before whole-certificate rounding."
+          },
+          "quarter_end_50pct_holding_eur": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Quarter End 50Pct Holding Eur",
+            "description": "Estimated 50% quarter-end CBAM certificate holding in EUR for this line's net_mass_t under Art. 22(2) Reg (EU) 2023/956 (applies cumulatively to YTD imports from 1 Jan to quarter-end from 2027, not as a repeating quarterly fee)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "year",
+          "cbam_benchmark_tco2e_per_t",
+          "benchmark_period_indicator",
+          "cbam_factor",
+          "markup_rate",
+          "certificates_unrounded",
+          "certificates_to_surrender",
+          "estimated_cost_eur",
+          "estimated_cost_unrounded_eur",
+          "quarter_end_50pct_holding_eur"
+        ],
+        "title": "YearExposureProjection",
+        "description": "Single-year constant-price CBAM exposure projection."
+      },
       "ProblemDetail": {
         "title": "ProblemDetail",
+        "description": "RFC 9457 / RFC 7807 problem details error envelope.",
         "type": "object",
+        "additionalProperties": true,
         "required": [
           "type",
           "title",
           "status",
-          "error",
+          "detail",
           "instance",
-          "detail"
+          "error"
         ],
         "properties": {
           "type": {
             "type": "string",
-            "example": "https://datatracker.ietf.org/doc/html/rfc7807"
+            "format": "uri",
+            "examples": [
+              "https://datatracker.ietf.org/doc/html/rfc9457"
+            ],
+            "description": "URI reference identifying the problem type."
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Short human-readable summary of the problem type."
           },
           "status": {
-            "type": "integer"
-          },
-          "error": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string"
+            "type": "integer",
+            "description": "HTTP status code generated by the origin server."
           },
           "detail": {
-            "type": "object",
-            "additionalProperties": true
+            "type": "string",
+            "description": "Human-readable explanation specific to this occurrence of the problem."
+          },
+          "instance": {
+            "type": "string",
+            "description": "URI path of the request that produced the error."
+          },
+          "error": {
+            "type": "string",
+            "description": "Stable machine-readable Arriostra error code."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Structured field-level validation errors (when error='invalid_input')."
+          },
+          "line_index": {
+            "type": "integer",
+            "description": "0-based batch line index when a batch calculation fails on a specific line."
+          },
+          "max_batch_lines": {
+            "type": "integer",
+            "description": "Maximum allowed lines per batch for the caller's plan."
+          },
+          "planned_version": {
+            "type": "string",
+            "description": "Target API version when a feature is deferred (e.g. 'v0.2' for electricity)."
+          },
+          "retry_after_seconds": {
+            "type": "integer",
+            "description": "Seconds to wait before retrying on HTTP 429 rate_limit_exceeded."
+          },
+          "guidance": {
+            "type": "string",
+            "description": "Actionable remediation guidance."
+          },
+          "waitlist_pro_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL to request higher quotas or paid production plans."
           }
         }
       }
@@ -1791,5 +2433,9 @@
       "url": "https://cbam.arriostra.com",
       "description": "Production / Public Beta (EU)"
     }
-  ]
+  ],
+  "externalDocs": {
+    "description": "Machine-readable LLM documentation index (/llms.txt) and OpenAPI repo",
+    "url": "https://cbam.arriostra.com/llms.txt"
+  }
 }
