@@ -1,0 +1,37 @@
+# Changelog
+
+All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MCP Server** are documented in this file.
+
+## API Stability & Versioning Policy (`/v1/`)
+- **Non-breaking guarantees on `/v1/`:** All changes within `/v1/` are strictly additive (new optional query/body parameters, new JSON fields, new CN/TARIC datasets, updated official DG TAXUD prices). Existing field names, types, and RFC 7807 error contracts will not be broken without releasing `/v2/` and giving at least **90 days' advance notice**.
+- **Dataset traceability:** Every response includes `meta.dataset_version` (SHA-256 fingerprint of official DG TAXUD tables) and `meta.legal_basis`. Official CBAM certificate price updates are exposed via `GET /health` and MCP resource `cbam://prices/latest`.
+
+---
+
+## [0.1.2] - 2026-12-15 (Regulatory Accuracy, Edge-Case & Security Hardening)
+
+### Fixed & Improved
+- **Cumulative 50-tonne *de minimis* in batch calculations (`POST /v1/calculate`):** Batch requests aggregate eligible CBAM mass consistently per `import_year` (`aggregate_de_minimis_by_year: true` by default), reject conflicting non-null `ytd_net_mass_t` values within the same year, exclude EU-27 origin-exempt lines, and count `RETURNED_EU_GOODS` (`Y237`) toward the threshold. Added `de_minimis_eligible_mass_t` and `total_estimated_cost_from_unrounded_sum_eur` to `BatchSummary`.
+- **TARIC10 & Annex II/III accuracy:** Non-calcined kaolinic clay sub-codes (`2507008010`, `2507008090`) return `in_scope: false`; `26011200` (agglomerated iron ores) updated to `direct_and_indirect`; added Ceuta (`XC`) and Melilla (`XL`) Annex III exemptions (`Y134`) and consistent customs alias `EL -> GR`; restricted `continental_shelf_eez` (`Y136`) to electricity and hydrogen; exempt electricity shipments return `0` certificates instead of `422`.
+- **SEFA, mark-up floor & routes:** Fixed `isolated_markup_penalty_eur` to account for the SEFA zero floor; normalised `production_route` inputs (`"e"` -> `"(E)"`), accepted valid Column B routes on route-agnostic Column A codes, blocked `(1)`/`(2)` period-tag spoofing, rejected unknown routes (`400`), auto-inferred TARIC10 clinker routes in `actual_emissions`, exposed `matched_benchmark_route`, and added explicit `warnings` for multi-route Column A defaults, own-step precursor omission (`precursor_sefa_not_included`), omitted prior YTD (`assumed_zero_prior_ytd`), and post-2030 provisional proxies.
+- **Period, Art. 9 & contract validation:** Enforced quarterly 2026 (`2026-Q1..Q4`) and ISO weekly 2027-2034 (`YYYY-W01..W52/53`) periods, rejected `carbon_price_paid_eur_per_tco2e > 0` and `actual_see_tco2e_per_t` with `method="default_values"`, bounded `net_mass_t` (`>= 0.000001 t`) and Decimal scale (`<= 12` decimal places), enforced a `256 KiB` request body limit (`413`, including chunked transfer encoding), tightened MCP schema/error sanitisation, added `X-Arriostra-Credits-*` headers on authenticated `/v1/scope/{code}` and refunded errors, separated `beta_key_url` and `waitlist_pro_url`, and aligned OpenAPI 3.1 error schemas to RFC 7807 `ProblemDetail`.
+
+---
+
+## [0.1.1] - 2026-12-13 (CN 2027 Correlation & Metering Transparency)
+
+### Added
+- **Official CN 2027 Correlation (`IR (EU) 2026/2163`, effective 1 Jan 2027):** Recognises new CN 2027 split codes `73089053` and `73089058` (from CN 2026 `73089059`), flags deprecated `73089059`, and identifies all **12 nitrogen fertiliser CN8 codes** gaining mandatory supplementary customs unit `kg N`.
+- **Decoupled Official Price Feed & Audit Metadata:** Exposed `latest_price_period`, `latest_price_eur`, and `cn_2027_correlation_effective_date` on `GET /health`, plus `latest_price_period`, `prices_updated_at_utc`, and `generated_at_utc` in `meta` on every REST and MCP response.
+- **Metering & Rate-Limit Headers:** Emits `X-Arriostra-Credits-Cost`, `X-Arriostra-Credits-Remaining`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` (on `429`), with automatic zero-cost refunds on `400`/`422`/MRTR responses and explicit `401 api_key_expired` handling.
+- **Public Beta Quotas:** `100 credits/month` (`1 credit = 1 calculated line`, up to `25 lines/batch`), `20 req/min` and `100 req/day` overall, `50/day` free authenticated scope lookups (`0 credits`), and `10 req/IP/day` unauthenticated scope checks.
+
+---
+
+## [0.1.0] - 2026-12-13 (Initial MVP Definitive Regime)
+
+### Added
+- `GET /v1/scope/{code}` covering all 571 Annex I CN8 codes (576 with `IR (EU) 2026/1740` TARIC10 splits), 50-tonne cumulative *de minimis* cliff logic (`Reg (EU) 2025/2083`), and exact EU customs TARIC `Y` document codes.
+- `POST /v1/calculate` deterministic `Decimal` engine implementing `IR (EU) 2026/1740` default values and mark-ups, `IR (EU) 2025/2620` SEFA benchmarks, `Decision (EU) 2026/1862` (`CSCF = 1.00`), `IR (EU) 2026/2498` Art. 9 deductions, and 2027-2028 financial and 50% quarterly holding exposure.
+- `POST /mcp` stateless Streamable HTTP MCP server (`2026-07-28`) with version negotiation, `Origin` validation, HTTP `202` notifications, and MRTR `input_required` for ambiguous TARIC10 codes.
+- RFC 7807 `application/problem+json` error normalisation and `/llms.txt`.
