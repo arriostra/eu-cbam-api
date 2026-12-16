@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.arriostra/cbam",
+  "title": "Arriostra EU CBAM",
+  "description": "EU CBAM scope, 50t de minimis TARIC Y codes, SEFA benchmarks, and liability calculator.",
+  "version": "0.1.7",
+  "websiteUrl": "https://arriostra.com",
+  "repository": {
+    "url": "https://github.com/arriostra/eu-cbam-api",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cbam.arriostra.com/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Free Public Beta API key from https://arriostra.com/#beta-key",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.6` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.7` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -65,6 +65,42 @@ Key fields excerpt (the full response also includes `price_status`, `price_publi
 ```
 
 See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`examples/`](./examples) for shell, Python, and MCP JSON-RPC 2.0 snippets.
+
+---
+
+## MCP Server Configuration
+
+Connect MCP clients (Claude, Cursor, VS Code, etc.) to the stateless Streamable HTTP endpoint at `https://cbam.arriostra.com/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "arriostra-cbam": {
+      "type": "streamable-http",
+      "url": "https://cbam.arriostra.com/mcp",
+      "headers": {
+        "X-API-Key": "your_free_beta_key"
+      }
+    }
+  }
+}
+```
+
+Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/list`, `resources/read`) is public (`200 req/day per IP`), while `tools/call` requires a free Public Beta API key from [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key) (pass via `X-API-Key` or `Authorization: Bearer <key>`).
+
+## Tools
+
+- `cbam_check_scope_and_taric`: Check if a 4–10 digit CN/TARIC code is in EU CBAM Annex I scope, determine the emissions boundary (`direct_only` vs. `direct_and_indirect`), evaluate the 50-tonne cumulative *de minimis* cliff threshold (**Reg (EU) 2025/2083**), and return the exact EU customs SAD/DUA **TARIC Y** document code (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, `Y238`).
+  - **Key parameters:** `code` (required), `origin_country_iso2`, `ytd_net_mass_t`, `net_mass_t`, `import_year` (`2026`–`2034`), `special_exemption`, `pending_declarant_auth_2026`.
+  - **Cost:** `0 credits` (shares the `50 req/day` authenticated scope limit).
+- `cbam_calculate_liability`: Calculate single-line EU CBAM definitive-regime embedded emissions, **IR (EU) 2026/1740** statutory mark-ups, **IR (EU) 2025/2620** SEFA free-allocation adjustment, certificates to surrender, EUR cost, isolated mark-up penalty, and 2027–2028 financial exposure.
+  - **Key parameters:** `cn_code`, `origin_country_iso2`, `net_mass_t`, `import_period` (required, e.g. `2026-Q3`), plus optional `ytd_net_mass_t`, `method` (`default_values` | `actual_emissions`), `actual_see_tco2e_per_t`, `production_route`, `carbon_price_paid_eur_per_tco2e`, `override_certificate_price_eur`, `special_exemption`, `pending_declarant_auth_2026`.
+  - **Cost:** `1 credit/call` (`0 credits` when returning MRTR `resultType: "input_required"` for TARIC10 disambiguation). For multi-line batches, use REST `POST /v1/calculate/batch`.
+
+### Resources
+
+- `cbam://prices/latest`: Latest official DG TAXUD quarterly/weekly CBAM certificate prices and publication schedule.
+- `cbam://changelog`: Current dataset manifest, legal basis versions, and API metadata.
 
 ---
 
