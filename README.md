@@ -23,7 +23,7 @@ Version: `v0.1.6` (Public Beta at `https://cbam.arriostra.com`). Request a free 
    - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks.
    - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
    - **De minimis `Y137` and exemptions:** returns `0` certificates / `"0.00"` EUR payable (`exempt_from_surrender: true`) and includes an explicit `if_threshold_exceeded_hypothetical` block for shipments under the 50 t cliff.
-   - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 7807 `422 electricity_mwh_not_supported` (deferred to v0.2).
+   - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 9457 `422 electricity_mwh_not_supported` (deferred to v0.2).
    - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarter-end holding exposure**.
 3. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
    - Public discovery (`server/discover`, `initialize`, `ping`, `tools/list`, `resources/list` with `cacheScope: "public"` and 24h `ttlMs`).
@@ -105,7 +105,7 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 | `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
 | `422` | `electricity_mwh_not_supported` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
 | `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`). |
-| `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 7807 response). |
+| `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 9457 response). |
 | `503` | `upstream_unavailable` | Temporary upstream verification failure; safe to retry with backoff. |
 
 ---

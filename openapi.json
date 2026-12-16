@@ -660,7 +660,7 @@
           "MCP Server (2026-07-28)"
         ],
         "summary": "Stateless MCP Server endpoint (Spec 2026-07-28)",
-        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP (application/json, no SSE).\n\nError & auth semantics:\n- HTTP 400 (RFC 9457 ProblemDetail): malformed HTTP/JSON-RPC envelope\n  (invalid jsonrpc/method/extra fields).\n- HTTP 200 with JSON-RPC `error` (-32601/-32602): unknown method, unknown tool/resource,\n  or non-object arguments.\n- HTTP 200 with `result.isError: true`: domain validation errors (billed at 0 credits).\n- Access: discovery/resources are open (200 req/day per IP); `cbam_check_scope_and_taric`\n  is open (10 req/day per IP) or authenticated (0 credits, 50 req/day Beta);\n  `cbam_calculate_liability` requires an API key (1 credit/call; 0 credits when\n  returning `resultType: \"input_required\"` for TARIC10 disambiguation).",
+        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP (application/json, no SSE).\n\nError & auth semantics:\n- HTTP 400 (RFC 9457 ProblemDetail): malformed HTTP/JSON-RPC envelope\n  (invalid jsonrpc/method/extra fields).\n- HTTP 200 with JSON-RPC `error` (-32601/-32602): unknown method, unknown tool/resource,\n  or non-object arguments.\n- HTTP 200 with `result.isError: true`: domain validation errors (billed at 0 credits).\n- Access: discovery/resources are open (200 req/day per IP); `cbam_check_scope_and_taric`\n  requires an API key (0 credits, 50 req/day Beta); `cbam_calculate_liability` requires an\n  API key (1 credit/call; 0 credits when returning `resultType: \"input_required\"` for\n  TARIC10 disambiguation).",
         "operationId": "mcpRpc",
         "requestBody": {
           "content": {
