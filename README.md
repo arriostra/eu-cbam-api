@@ -86,7 +86,9 @@ Connect MCP clients (Claude, Cursor, VS Code, etc.) to the stateless Streamable 
 }
 ```
 
-Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/list`, `resources/read`) is public (`200 req/day per IP`), while `tools/call` requires a free Public Beta API key from [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key) (pass via `X-API-Key` or `Authorization: Bearer <key>`).
+> **Quick test without an API key:** Omit the `"headers"` block to test discovery and `cbam_check_scope_and_taric` immediately (sending a placeholder `X-API-Key` value returns `401 invalid_api_key`). Add `X-API-Key` (or `Authorization: Bearer <key>`) when you want to call `cbam_calculate_liability` or unlock higher scope quotas.
+
+Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/list`, `resources/read`, `200 req/day per IP`) and `cbam_check_scope_and_taric` (`10 req/day per IP`) work without an API key; `cbam_calculate_liability` and higher scope quotas (`50 req/day`) require a free Public Beta API key from [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key) (pass via `X-API-Key` or `Authorization: Bearer <key>`).
 
 ## Tools
 
@@ -140,7 +142,7 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 | `405` | `method_not_allowed` | Unsupported HTTP method for route. |
 | `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
 | `422` | `electricity_mwh_not_supported` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
-| `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`). |
+| `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`, plus `beta_key_url` on unauthenticated IP caps). |
 | `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 9457 response). |
 | `503` | `upstream_unavailable` | Temporary upstream verification failure; safe to retry with backoff. |
 
