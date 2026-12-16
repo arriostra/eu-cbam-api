@@ -92,7 +92,7 @@ Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/lis
 
 - `cbam_check_scope_and_taric`: Check if a 4–10 digit CN/TARIC code is in EU CBAM Annex I scope, determine the emissions boundary (`direct_only` vs. `direct_and_indirect`), evaluate the 50-tonne cumulative *de minimis* cliff threshold (**Reg (EU) 2025/2083**), and return the exact EU customs SAD/DUA **TARIC Y** document code (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, `Y238`).
   - **Key parameters:** `code` (required), `origin_country_iso2`, `ytd_net_mass_t`, `net_mass_t`, `import_year` (`2026`–`2034`), `special_exemption`, `pending_declarant_auth_2026`.
-  - **Cost:** `0 credits` (shares the `50 req/day` authenticated scope limit).
+  - **Cost:** `0 credits` (up to **10 req/day per IP** unauthenticated, or shares the **50 req/day** authenticated scope limit with a Beta API key).
 - `cbam_calculate_liability`: Calculate single-line EU CBAM definitive-regime embedded emissions, **IR (EU) 2026/1740** statutory mark-ups, **IR (EU) 2025/2620** SEFA free-allocation adjustment, certificates to surrender, EUR cost, isolated mark-up penalty, and 2027–2028 financial exposure.
   - **Key parameters:** `cn_code`, `origin_country_iso2`, `net_mass_t`, `import_period` (required, e.g. `2026-Q3`), plus optional `ytd_net_mass_t`, `method` (`default_values` | `actual_emissions`), `actual_see_tco2e_per_t`, `production_route`, `carbon_price_paid_eur_per_tco2e`, `override_certificate_price_eur`, `special_exemption`, `pending_declarant_auth_2026`.
   - **Cost:** `1 credit/call` (`0 credits` when returning MRTR `resultType: "input_required"` for TARIC10 disambiguation). For multi-line batches, use REST `POST /v1/calculate/batch`.
@@ -110,10 +110,10 @@ Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/lis
 | :--- | :--- | :--- |
 | `GET /v1/scope/{code}` | Open (unauthenticated by IP) or Bearer / `X-API-Key` | **10 req/day per IP** unauthenticated; with a Beta API key: `cost=0`, **50 req/day** persistent scope limit (counts toward overall `20 req/min` and `100 req/day`) |
 | `POST /v1/calculate` & `POST /v1/calculate/batch` | `Authorization: Bearer <key>` or `X-API-Key` | **100 credits/month** (refilled on day 1 UTC), **1 credit = 1 CBAM calculation line**, single (`/v1/calculate`) or batch (`/v1/calculate/batch`) up to **25 lines**, **20 req/min** and **100 req/day** overall; `400`/`422` errors never consume credits |
-| `POST /mcp` (discovery/list/resources) | Public (Origin-validated) | Open for MCP directories and clients (**200 req/day per IP**) |
-| `POST /mcp` (`tools/call`) | `Authorization: Bearer <key>` or `X-API-Key` | Shared monthly pool (`100 credits/month`): `cbam_check_scope_and_taric` shares the **50/day** scope limit at `cost=0`; MRTR `input_required` = `cost=0`; `cbam_calculate_liability` = `cost=1` |
+| `POST /mcp` (discovery/list/resources) | Public (open CORS, `allow_credentials=False`, `Origin` validated) | Open for MCP directories and browser clients (**200 req/day per IP**) |
+| `POST /mcp` (`tools/call`) | `cbam_check_scope_and_taric`: open (**10 req/day per IP**) or Bearer / `X-API-Key` (**50/day**). `cbam_calculate_liability`: `Authorization: Bearer <key>` or `X-API-Key` | Shared monthly pool (`100 credits/month`): `cbam_check_scope_and_taric` (`cost=0`); MRTR `input_required` = `cost=0`; `cbam_calculate_liability` = `cost=1` |
 
-Every authenticated response includes `X-Arriostra-Credits-Cost`, `X-Arriostra-Credits-Remaining`, and standard `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers (plus `Retry-After` on `429`).
+Every authenticated response includes `X-Arriostra-Credits-Cost`, `X-Arriostra-Credits-Remaining`, and standard `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers (plus `Retry-After` on `429` and `WWW-Authenticate: Bearer` on `401`).
 
 ### Planned Production Tiers (Post-Beta)
 
@@ -135,7 +135,7 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 | :---: | :--- | :--- |
 | `400` | `invalid_input` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, or schema validation failure. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
-| `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, disallowed `Origin` header on `/mcp` (DNS rebinding guard), or direct origin access bypassing Cloudflare. |
+| `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, invalid or non-HTTP(S) `Origin` header on `/mcp`, or direct origin access bypassing Cloudflare. |
 | `404` | `not_found` | Unknown route path. |
 | `405` | `method_not_allowed` | Unsupported HTTP method for route. |
 | `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
