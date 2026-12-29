@@ -60,7 +60,7 @@
             {
               "id": "lines",
               "name": "lines",
-              "value": "={{ [\n  { cn_code: '72071114', origin_country_iso2: 'TR', net_mass_t: '25', method: 'default_values' },\n  { cn_code: '76011000', origin_country_iso2: 'CN', net_mass_t: '12', method: 'default_values' },\n  { cn_code: '28141000', origin_country_iso2: 'EG', net_mass_t: '8', method: 'default_values' }\n] }}",
+              "value": "={{ [\n  { cn_code: '72071114', origin_country_iso2: 'TR', net_mass_t: '25', method: 'default_values' },\n  { cn_code: '76042100', origin_country_iso2: 'CN', net_mass_t: '12', method: 'default_values' },\n  { cn_code: '28141000', origin_country_iso2: 'EG', net_mass_t: '8', method: 'default_values' }\n] }}",
               "type": "array"
             }
           ]
@@ -114,7 +114,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const resp = $input.first().json;\nconst warningThreshold = Number($('Build Batch Request').first().json.warning_tonnes ?? 40);\nconst summary = resp.data?.summary ?? {};\nconst eligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst approachingCliff = eligibleMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    de_minimis_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | Eligible mass: ${summary.de_minimis_eligible_mass_t ?? 'N/A'} t | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
+        "jsCode": "const resp = $input.first().json;\nconst warningThreshold = Number($('Build Batch Request').first().json.warning_tonnes ?? 40);\nconst summary = resp.summary ?? {};\nconst eligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst approachingCliff = eligibleMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    de_minimis_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | Batch eligible mass: ${summary.de_minimis_eligible_mass_t ?? 'N/A'} t | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
       },
       "id": "code-summarize",
       "name": "Summarize Liability & 50t Warning",
