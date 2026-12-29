@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.7` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.1.8` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 

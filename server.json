@@ -3,7 +3,7 @@
   "name": "com.arriostra/cbam",
   "title": "Arriostra EU CBAM",
   "description": "EU CBAM scope, 50t de minimis TARIC Y codes, SEFA benchmarks, and liability calculator.",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "websiteUrl": "https://arriostra.com",
   "repository": {
     "url": "https://github.com/arriostra/eu-cbam-api",
@@ -16,8 +16,8 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Free Public Beta API key from https://arriostra.com/#beta-key",
-          "isRequired": true,
+          "description": "Optional for cbam_check_scope_and_taric (10 req/day/IP anonymous); required for cbam_calculate_liability. Free key: https://arriostra.com/#beta-key",
+          "isRequired": false,
           "isSecret": true
         }
       ]

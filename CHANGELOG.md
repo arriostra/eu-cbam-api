@@ -8,6 +8,14 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.1.8] - 2026-12-29 (CORS MCP `Accept` Header & Optional `X-API-Key` Manifest)
+
+### Fixed & Changed
+- **CORS preflight on `/mcp`:** `OPTIONS /mcp` `Access-Control-Allow-Headers` now includes `Accept` so browser-based MCP clients and MCP Inspector pass Streamable HTTP preflight checks.
+- **Public MCP Registry manifest (`server.json`):** Marked `X-API-Key` as optional (`"isRequired": false`) to match anonymous `cbam_check_scope_and_taric` access (`10 req/day/IP`), while documenting that `cbam_calculate_liability` still requires a free Beta API key.
+
+---
+
 ## [0.1.7] - 2026-12-16 (Public Beta Contract Freeze Polish)
 
 ### Changed (Public Beta `0.x` pre-1.0 refinement)
