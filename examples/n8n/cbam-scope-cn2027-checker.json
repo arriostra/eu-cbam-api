@@ -1,0 +1,280 @@
+{
+  "name": "EU CBAM Annex I Scope & CN 2027 Checker (No API Key)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EU CBAM Annex I Scope & CN 2027 Checker\n**Zero API key required** (up to 10 req/day/IP anonymous; 50 req/day with a free Beta API key from https://arriostra.com/#beta-key).\n\n### Quick Start\n1. Edit the **Settings (Sample Shipments)** node with your own CN8/TARIC10 codes, origin countries, YTD tonnes, and shipment net mass.\n2. Click **Test workflow**.\n3. Connect the **Format Alert** output to Telegram, Slack, Email, or Google Sheets.\n\n**CN 2027 tip:** Codes like `73089059` flag `split_in_cn_2027` (`73089053` / `73089058`), and fertilisers like `28141000` flag `supplementary_unit_kg_n_added_2027`.",
+        "height": 260,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-quickstart",
+      "name": "Sticky Note — Quick Start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -140]
+    },
+    {
+      "parameters": {
+        "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956).\n- **Privacy:** Zero PII required. Do not pass personal data in payloads.",
+        "height": 180,
+        "width": 440,
+        "color": 6
+      },
+      "id": "sticky-legal",
+      "name": "Sticky Note — Legal",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [240, -140]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-220, 220]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api-base-url",
+              "name": "api_base_url",
+              "value": "https://cbam.arriostra.com",
+              "type": "string"
+            },
+            {
+              "id": "shipments",
+              "name": "shipments",
+              "value": "={{ [\n  { cn_code: '73089059', origin_country_iso2: 'TR', ytd_net_mass_t: '20', net_mass_t: '10', import_year: 2027 },\n  { cn_code: '73089053', origin_country_iso2: 'TR', ytd_net_mass_t: '20', net_mass_t: '10', import_year: 2027 },\n  { cn_code: '28141000', origin_country_iso2: 'EG', ytd_net_mass_t: '10', net_mass_t: '15', import_year: 2027 },\n  { cn_code: '72071114', origin_country_iso2: 'TR', ytd_net_mass_t: '45', net_mass_t: '10', import_year: 2027 }\n] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "settings-shipments",
+      "name": "Settings (Sample Shipments)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [20, 220]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "shipments",
+        "options": {}
+      },
+      "id": "split-shipments",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [260, 220]
+    },
+    {
+      "parameters": {
+        "url": "=https://cbam.arriostra.com/v1/scope/{{ $json.cn_code }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "origin_country_iso2",
+              "value": "={{ $json.origin_country_iso2 }}"
+            },
+            {
+              "name": "ytd_net_mass_t",
+              "value": "={{ $json.ytd_net_mass_t }}"
+            },
+            {
+              "name": "net_mass_t",
+              "value": "={{ $json.net_mass_t }}"
+            },
+            {
+              "name": "import_year",
+              "value": "={{ $json.import_year }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-check-scope",
+      "name": "Check CBAM Scope & CN 2027",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-split",
+              "leftValue": "={{ $json.data.cn_2027_migration_status }}",
+              "rightValue": "split_in_cn_2027",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-kgn",
+              "leftValue": "={{ $json.data.cn_2027_migration_status }}",
+              "rightValue": "supplementary_unit_kg_n_added_2027",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-cliff",
+              "leftValue": "={{ $json.data.de_minimis_50t?.retroactive_full_year_triggered === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "if-needs-action",
+      "name": "Needs Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 220]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fmt-cn",
+              "name": "cn_code",
+              "value": "={{ $json.data.cn8_code }}",
+              "type": "string"
+            },
+            {
+              "id": "fmt-taric",
+              "name": "recommended_taric_y",
+              "value": "={{ $json.data.de_minimis_50t?.recommended_taric_document_code ?? 'N/A' }}",
+              "type": "string"
+            },
+            {
+              "id": "fmt-cn2027",
+              "name": "cn_2027_status",
+              "value": "={{ $json.data.cn_2027_migration_status }}",
+              "type": "string"
+            },
+            {
+              "id": "fmt-message",
+              "name": "alert_message",
+              "value": "={{ `[CBAM ACTION] CN ${$json.data.cn8_code} (${$json.data.sector ?? 'out_of_scope'}) | TARIC: ${$json.data.de_minimis_50t?.recommended_taric_document_code ?? 'N/A'} | Cliff triggered: ${$json.data.de_minimis_50t?.retroactive_full_year_triggered ?? false} | CN 2027: ${$json.data.cn_2027_migration_status} — ${$json.data.cn_2027_migration_note}` }}",
+              "type": "string"
+            },
+            {
+              "id": "fmt-dataset",
+              "name": "dataset_version",
+              "value": "={{ $json.meta.dataset_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-alert",
+      "name": "Format Alert (Connect Telegram/Slack)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1000, 120]
+    },
+    {
+      "parameters": {},
+      "id": "no-action",
+      "name": "No Action Needed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1000, 320]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Settings (Sample Shipments)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (Sample Shipments)": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Check CBAM Scope & CN 2027",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check CBAM Scope & CN 2027": {
+      "main": [
+        [
+          {
+            "node": "Needs Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Action?": {
+      "main": [
+        [
+          {
+            "node": "Format Alert (Connect Telegram/Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Action Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "tags": []
+}

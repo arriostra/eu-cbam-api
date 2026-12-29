@@ -1,0 +1,146 @@
+{
+  "name": "AI Customs & EU CBAM Triage Agent (Stateless MCP)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Customs & EU CBAM Triage Agent (MCP)\nConnects an n8n AI Agent to Arriostra's stateless Streamable HTTP MCP server (`com.arriostra/cbam`) at `https://cbam.arriostra.com/mcp`.\n\n### Quick Start\n1. Attach your preferred LLM credential to **Chat Model** (or swap it for Gemini / Anthropic / Ollama).\n2. Out of the box, **MCP Client Tool** uses `authentication: none` so `cbam_check_scope_and_taric` works immediately with zero API key (`10 req/day/IP`).\n3. To enable `cbam_calculate_liability` and `50 req/day` scope checks, change **MCP Client Tool** authentication to **Header Auth** (`X-API-Key: <your_arr_beta_key>` from **https://arriostra.com/#beta-key**).\n4. Open **Chat** and ask: *\"Is CN 73089059 from Turkey still valid in 2027, and what about 28141000?\"*",
+        "height": 300,
+        "width": 500,
+        "color": 4
+      },
+      "id": "sticky-setup",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -190]
+    },
+    {
+      "parameters": {
+        "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956). Apply human review to AI-mediated outputs before customs or regulatory filings.\n- **Privacy:** Zero PII required. Do not pass personal data in chat prompts.",
+        "height": 200,
+        "width": 460,
+        "color": 6
+      },
+      "id": "sticky-legal",
+      "name": "Sticky Note — Legal",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [280, -190]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "chat-trigger",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [-200, 220]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an EU CBAM customs and compliance triage assistant.\n\nRules:\n1. Always call the connected Arriostra CBAM MCP tools (`cbam_check_scope_and_taric`, `cbam_calculate_liability`) instead of guessing CN codes, TARIC Y document codes, CN 2027 splits, benchmarks, or certificate prices.\n2. If the MCP server returns `input_required` (TARIC10 disambiguation needed), ask the user to confirm the exact 10-digit TARIC code before calling `cbam_calculate_liability` again.\n3. If `cbam_calculate_liability` fails with `401 missing_api_key`, explain clearly that scope checks work anonymously (`10 req/day/IP`), while liability calculations require adding a free Beta API key (`X-API-Key`) from https://arriostra.com/#beta-key.\n4. Never invent legal advice or accredited verifier sign-off. End every final compliance answer with a short note citing: 'Data: EUR-Lex / European Commission DG TAXUD (CC BY 4.0). Informational estimate only, not an Art. 18 verifier report.'"
+        }
+      },
+      "id": "ai-agent",
+      "name": "EU CBAM Compliance Triage Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [120, 220]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "chat-model",
+      "name": "Chat Model (Attach Credential)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-40, 460]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "memory-buffer",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [160, 460]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://cbam.arriostra.com/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "none",
+        "include": "all",
+        "options": {}
+      },
+      "id": "mcp-cbam-tool",
+      "name": "Arriostra EU CBAM MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [360, 460]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "EU CBAM Compliance Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Model (Attach Credential)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "EU CBAM Compliance Triage Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "EU CBAM Compliance Triage Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arriostra EU CBAM MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "EU CBAM Compliance Triage Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000003",
+  "tags": []
+}

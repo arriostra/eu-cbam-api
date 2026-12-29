@@ -1,0 +1,223 @@
+{
+  "name": "EU CBAM Batch Liability Ledger & 50t Cliff Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EU CBAM Batch Liability Ledger\nCalculates certificates to surrender, EUR cost, isolated mark-up penalty, and 50t *de minimis* cliff exposure atomically via `POST /v1/calculate/batch` (1 credit per line; 0 credits if any line fails).\n\n### Setup (2 min)\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** → create a **Header Auth** credential:\n   - **Name:** `X-API-Key`\n   - **Value:** `<your_arr_beta_key>`\n3. Edit **Settings (Import Ledger)** with your own shipment lines (or swap in a Google Sheets node).\n4. Click **Test workflow**.",
+        "height": 290,
+        "width": 460,
+        "color": 4
+      },
+      "id": "sticky-setup",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -170]
+    },
+    {
+      "parameters": {
+        "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational arithmetic estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956).\n- **Privacy:** Zero PII required; never commit API keys in exported workflow JSON.",
+        "height": 180,
+        "width": 460,
+        "color": 6
+      },
+      "id": "sticky-legal",
+      "name": "Sticky Note — Legal",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [260, -170]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-220, 220]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "import-period",
+              "name": "import_period",
+              "value": "2026-Q3",
+              "type": "string"
+            },
+            {
+              "id": "warning-tonnes",
+              "name": "de_minimis_warning_tonnes",
+              "value": 40,
+              "type": "number"
+            },
+            {
+              "id": "prior-ytd",
+              "name": "prior_ytd_2026_t",
+              "value": "10",
+              "type": "string"
+            },
+            {
+              "id": "lines",
+              "name": "lines",
+              "value": "={{ [\n  { cn_code: '72071114', origin_country_iso2: 'TR', net_mass_t: '25', method: 'default_values' },\n  { cn_code: '76011000', origin_country_iso2: 'CN', net_mass_t: '12', method: 'default_values' },\n  { cn_code: '28141000', origin_country_iso2: 'EG', net_mass_t: '8', method: 'default_values' }\n] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "settings-ledger",
+      "name": "Settings (Import Ledger)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [20, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst lines = Array.isArray(input.lines) ? input.lines : [];\n\nif (lines.length === 0) {\n  throw new Error('Provide at least 1 import line in Settings (Import Ledger).');\n}\nif (lines.length > 25) {\n  throw new Error(`Public Beta allows up to 25 lines per batch (received ${lines.length}). Split your ledger or join https://arriostra.com/waitlist.`);\n}\n\nconst period = String(input.import_period || '2026-Q3');\nconst year = period.slice(0, 4);\nconst priorYtd = String(input.prior_ytd_2026_t || '0');\n\nconst payload = {\n  aggregate_de_minimis_by_year: true,\n  prior_ytd_net_mass_t_by_year: {\n    [year]: priorYtd\n  },\n  lines: lines.map((line) => ({\n    cn_code: String(line.cn_code),\n    origin_country_iso2: String(line.origin_country_iso2).toUpperCase(),\n    net_mass_t: String(line.net_mass_t),\n    import_period: line.import_period ? String(line.import_period) : period,\n    method: line.method || 'default_values'\n  }))\n};\n\nreturn [{ json: { payload, warning_tonnes: Number(input.de_minimis_warning_tonnes ?? 40) } }];"
+      },
+      "id": "code-build-batch",
+      "name": "Build Batch Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [260, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cbam.arriostra.com/v1/calculate/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-calculate-batch",
+      "name": "Calculate CBAM Batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 220],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst warningThreshold = Number($('Build Batch Request').first().json.warning_tonnes ?? 40);\nconst summary = resp.data?.summary ?? {};\nconst eligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst approachingCliff = eligibleMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    de_minimis_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | Eligible mass: ${summary.de_minimis_eligible_mass_t ?? 'N/A'} t | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
+      },
+      "id": "code-summarize",
+      "name": "Summarize Liability & 50t Warning",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 120]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-status",
+              "name": "status",
+              "value": "={{ $json.error?.status ?? $json.status ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-code",
+              "name": "error_code",
+              "value": "={{ $json.error?.error ?? $json.error ?? 'api_error' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-detail",
+              "name": "detail",
+              "value": "={{ $json.error?.detail ?? $json.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-waitlist",
+              "name": "waitlist_pro_url",
+              "value": "={{ $json.error?.waitlist_pro_url ?? 'https://arriostra.com/waitlist' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "handle-error",
+      "name": "Handle API Error (RFC 9457)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [760, 320]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Settings (Import Ledger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (Import Ledger)": {
+      "main": [
+        [
+          {
+            "node": "Build Batch Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Batch Request": {
+      "main": [
+        [
+          {
+            "node": "Calculate CBAM Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate CBAM Batch": {
+      "main": [
+        [
+          {
+            "node": "Summarize Liability & 50t Warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle API Error (RFC 9457)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000002",
+  "tags": []
+}
