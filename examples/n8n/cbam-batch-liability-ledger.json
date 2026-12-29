@@ -4,28 +4,28 @@
     {
       "parameters": {
         "content": "## EU CBAM Batch Liability Ledger\nCalculates certificates to surrender, EUR cost, isolated mark-up penalty, and 50t *de minimis* cliff exposure atomically via `POST /v1/calculate/batch` (1 credit per line; 0 credits if any line fails).\n\n### Setup (2 min)\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** → create a **Header Auth** credential:\n   - **Name:** `X-API-Key`\n   - **Value:** `<your_arr_beta_key>`\n3. Edit **Settings (Import Ledger)** with your own shipment lines (or swap in a Google Sheets node).\n4. Click **Test workflow**.",
-        "height": 290,
-        "width": 460,
+        "height": 400,
+        "width": 520,
         "color": 4
       },
       "id": "sticky-setup",
       "name": "Sticky Note — Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-240, -170]
+      "position": [-240, -280]
     },
     {
       "parameters": {
         "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational arithmetic estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956).\n- **Privacy:** Zero PII required; never commit API keys in exported workflow JSON.",
-        "height": 180,
-        "width": 460,
+        "height": 260,
+        "width": 520,
         "color": 6
       },
       "id": "sticky-legal",
       "name": "Sticky Note — Legal",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [260, -170]
+      "position": [320, -280]
     },
     {
       "parameters": {},

@@ -4,28 +4,28 @@
     {
       "parameters": {
         "content": "## AI Customs & EU CBAM Triage Agent (MCP)\nConnects an n8n AI Agent to Arriostra's stateless Streamable HTTP MCP server (`com.arriostra/cbam`) at `https://cbam.arriostra.com/mcp`.\n\n### Quick Start\n1. Attach your preferred LLM credential to **Chat Model** (or swap it for Gemini / Anthropic / Ollama).\n2. Out of the box, **MCP Client Tool** uses `authentication: none` so `cbam_check_scope_and_taric` works immediately with zero API key (`10 req/day/IP`).\n3. To enable `cbam_calculate_liability` and `50 req/day` scope checks, change **MCP Client Tool** authentication to **Header Auth** (`X-API-Key: <your_arr_beta_key>` from **https://arriostra.com/#beta-key**).\n4. Open **Chat** and ask: *\"Is CN 73089059 from Turkey still valid in 2027, and what about 28141000?\"*",
-        "height": 300,
-        "width": 500,
+        "height": 420,
+        "width": 560,
         "color": 4
       },
       "id": "sticky-setup",
       "name": "Sticky Note — Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-260, -190]
+      "position": [-280, -340]
     },
     {
       "parameters": {
         "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956). Apply human review to AI-mediated outputs before customs or regulatory filings.\n- **Privacy:** Zero PII required. Do not pass personal data in chat prompts.",
-        "height": 200,
-        "width": 460,
+        "height": 280,
+        "width": 520,
         "color": 6
       },
       "id": "sticky-legal",
       "name": "Sticky Note — Legal",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [280, -190]
+      "position": [320, -340]
     },
     {
       "parameters": {
@@ -35,7 +35,7 @@
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [-200, 220]
+      "position": [-220, 120]
     },
     {
       "parameters": {
@@ -44,10 +44,10 @@
         }
       },
       "id": "ai-agent",
-      "name": "EU CBAM Compliance Triage Agent",
+      "name": "CBAM Triage Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [120, 220]
+      "position": [120, 120]
     },
     {
       "parameters": {
@@ -61,10 +61,10 @@
         }
       },
       "id": "chat-model",
-      "name": "Chat Model (Attach Credential)",
+      "name": "Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-40, 460]
+      "position": [-120, 340]
     },
     {
       "parameters": {
@@ -74,7 +74,7 @@
       "name": "Window Buffer Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [160, 460]
+      "position": [140, 340]
     },
     {
       "parameters": {
@@ -85,10 +85,10 @@
         "options": {}
       },
       "id": "mcp-cbam-tool",
-      "name": "Arriostra EU CBAM MCP",
+      "name": "Arriostra CBAM MCP",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
-      "position": [360, 460]
+      "position": [400, 340]
     }
   ],
   "connections": {
@@ -96,18 +96,18 @@
       "main": [
         [
           {
-            "node": "EU CBAM Compliance Triage Agent",
+            "node": "CBAM Triage Agent",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Chat Model (Attach Credential)": {
+    "Chat Model": {
       "ai_languageModel": [
         [
           {
-            "node": "EU CBAM Compliance Triage Agent",
+            "node": "CBAM Triage Agent",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -118,18 +118,18 @@
       "ai_memory": [
         [
           {
-            "node": "EU CBAM Compliance Triage Agent",
+            "node": "CBAM Triage Agent",
             "type": "ai_memory",
             "index": 0
           }
         ]
       ]
     },
-    "Arriostra EU CBAM MCP": {
+    "Arriostra CBAM MCP": {
       "ai_tool": [
         [
           {
-            "node": "EU CBAM Compliance Triage Agent",
+            "node": "CBAM Triage Agent",
             "type": "ai_tool",
             "index": 0
           }
