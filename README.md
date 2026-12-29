@@ -64,7 +64,26 @@ Key fields excerpt (the full response also includes `price_status`, `price_publi
 }
 ```
 
-See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`examples/`](./examples) for shell, Python, and MCP JSON-RPC 2.0 snippets.
+See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`examples/`](./examples) for shell, Python, n8n workflows, and MCP JSON-RPC 2.0 snippets.
+
+---
+
+## Zero-Dependency Python CLI
+
+A stdlib-only Python 3 CLI is included at [`cli/arriostra_cbam.py`](./cli/arriostra_cbam.py) (MIT, zero external packages):
+
+```bash
+# Check API health & latest DG TAXUD certificate price
+python3 cli/arriostra_cbam.py health
+
+# Check Annex I scope, CN 2027 splits, kg N units & TARIC Y (no API key required)
+python3 cli/arriostra_cbam.py scope 73089059 --year 2027
+python3 cli/arriostra_cbam.py scope 28141000 --year 2027
+
+# Calculate definitive liability (free Beta API key via ARRIOSTRA_API_KEY)
+export ARRIOSTRA_API_KEY="your_free_beta_key"
+python3 cli/arriostra_cbam.py calculate 72071114 --origin TR --mass 100 --period 2026-Q3
+```
 
 ---
 
