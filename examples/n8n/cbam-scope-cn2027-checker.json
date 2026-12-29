@@ -74,7 +74,7 @@
     },
     {
       "parameters": {
-        "url": "=https://cbam.arriostra.com/v1/scope/{{ $json.cn_code }}",
+        "url": "={{ $('Settings (Sample Shipments)').first().json.api_base_url }}/v1/scope/{{ $json.cn_code }}",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -104,7 +104,8 @@
       "name": "Check CBAM Scope & CN 2027",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [500, 220]
+      "position": [500, 220],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -205,6 +206,44 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [1000, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-status",
+              "name": "status",
+              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? $json.status ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-code",
+              "name": "error_code",
+              "value": "={{ $json.error?.context?.data?.error ?? $json.error?.error ?? 'api_error' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-detail",
+              "name": "detail",
+              "value": "={{ $json.error?.context?.data?.detail ?? $json.error?.description ?? $json.error?.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
+              "type": "string"
+            },
+            {
+              "id": "err-betakey",
+              "name": "beta_key_url",
+              "value": "={{ $json.error?.context?.data?.beta_key_url ?? 'https://arriostra.com/#beta-key' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "handle-scope-error",
+      "name": "Handle Rate Limit / Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 400]
     }
   ],
   "connections": {
@@ -249,6 +288,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Handle Rate Limit / Error",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -275,6 +321,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
   "tags": []
 }

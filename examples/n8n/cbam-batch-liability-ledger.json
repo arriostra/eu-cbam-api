@@ -53,7 +53,7 @@
             },
             {
               "id": "prior-ytd",
-              "name": "prior_ytd_2026_t",
+              "name": "prior_ytd_net_mass_t",
               "value": "10",
               "type": "string"
             },
@@ -75,7 +75,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const input = $input.first().json;\nconst lines = Array.isArray(input.lines) ? input.lines : [];\n\nif (lines.length === 0) {\n  throw new Error('Provide at least 1 import line in Settings (Import Ledger).');\n}\nif (lines.length > 25) {\n  throw new Error(`Public Beta allows up to 25 lines per batch (received ${lines.length}). Split your ledger or join https://arriostra.com/waitlist.`);\n}\n\nconst period = String(input.import_period || '2026-Q3');\nconst year = period.slice(0, 4);\nconst priorYtd = String(input.prior_ytd_2026_t || '0');\n\nconst payload = {\n  aggregate_de_minimis_by_year: true,\n  prior_ytd_net_mass_t_by_year: {\n    [year]: priorYtd\n  },\n  lines: lines.map((line) => ({\n    cn_code: String(line.cn_code),\n    origin_country_iso2: String(line.origin_country_iso2).toUpperCase(),\n    net_mass_t: String(line.net_mass_t),\n    import_period: line.import_period ? String(line.import_period) : period,\n    method: line.method || 'default_values'\n  }))\n};\n\nreturn [{ json: { payload, warning_tonnes: Number(input.de_minimis_warning_tonnes ?? 40) } }];"
+        "jsCode": "const input = $input.first().json;\nconst lines = Array.isArray(input.lines) ? input.lines : [];\n\nif (lines.length === 0) {\n  throw new Error('Provide at least 1 import line in Settings (Import Ledger).');\n}\nif (lines.length > 25) {\n  throw new Error(`Public Beta allows up to 25 lines per batch (received ${lines.length}). Split your ledger or join https://arriostra.com/waitlist.`);\n}\n\nconst period = String(input.import_period || '2026-Q3');\nconst year = period.slice(0, 4);\nconst priorYtd = String(input.prior_ytd_net_mass_t ?? '0');\n\nconst payload = {\n  aggregate_de_minimis_by_year: true,\n  prior_ytd_net_mass_t_by_year: {\n    [year]: priorYtd\n  },\n  lines: lines.map((line) => ({\n    cn_code: String(line.cn_code),\n    origin_country_iso2: String(line.origin_country_iso2).toUpperCase(),\n    net_mass_t: String(line.net_mass_t),\n    import_period: line.import_period ? String(line.import_period) : period,\n    method: line.method || 'default_values'\n  }))\n};\n\nreturn [{ json: { payload, prior_ytd_mass_t: Number(priorYtd), warning_tonnes: Number(input.de_minimis_warning_tonnes ?? 40) } }];"
       },
       "id": "code-build-batch",
       "name": "Build Batch Request",
@@ -114,7 +114,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const resp = $input.first().json;\nconst warningThreshold = Number($('Build Batch Request').first().json.warning_tonnes ?? 40);\nconst summary = resp.summary ?? {};\nconst eligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst approachingCliff = eligibleMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    de_minimis_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | Batch eligible mass: ${summary.de_minimis_eligible_mass_t ?? 'N/A'} t | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
+        "jsCode": "const resp = $input.first().json;\nconst reqMeta = $('Build Batch Request').first().json;\nconst warningThreshold = Number(reqMeta.warning_tonnes ?? 40);\nconst priorYtdMass = Number(reqMeta.prior_ytd_mass_t ?? 0);\nconst summary = resp.summary ?? {};\nconst batchEligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst cumulativeYtdMass = priorYtdMass + batchEligibleMass;\nconst cliffTriggered = Array.isArray(resp.lines) && resp.lines.some((l) => l.de_minimis_50t?.retroactive_full_year_triggered === true);\nconst approachingCliff = cliffTriggered || cumulativeYtdMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    batch_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    prior_ytd_mass_t: String(priorYtdMass),\n    cumulative_ytd_mass_t: String(cumulativeYtdMass),\n    cliff_triggered: cliffTriggered,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | YTD eligible mass: ${cumulativeYtdMass} t (prior ${priorYtdMass} + batch ${batchEligibleMass}) | Cliff triggered: ${cliffTriggered} | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
       },
       "id": "code-summarize",
       "name": "Summarize Liability & 50t Warning",
@@ -129,25 +129,25 @@
             {
               "id": "err-status",
               "name": "status",
-              "value": "={{ $json.error?.status ?? $json.status ?? 'unknown' }}",
+              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? $json.status ?? 'unknown' }}",
               "type": "string"
             },
             {
               "id": "err-code",
               "name": "error_code",
-              "value": "={{ $json.error?.error ?? $json.error ?? 'api_error' }}",
+              "value": "={{ $json.error?.context?.data?.error ?? $json.error?.error ?? 'api_error' }}",
               "type": "string"
             },
             {
               "id": "err-detail",
               "name": "detail",
-              "value": "={{ $json.error?.detail ?? $json.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
+              "value": "={{ $json.error?.context?.data?.detail ?? $json.error?.description ?? $json.error?.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
               "type": "string"
             },
             {
               "id": "err-waitlist",
               "name": "waitlist_pro_url",
-              "value": "={{ $json.error?.waitlist_pro_url ?? 'https://arriostra.com/waitlist' }}",
+              "value": "={{ $json.error?.context?.data?.waitlist_pro_url ?? 'https://arriostra.com/waitlist' }}",
               "type": "string"
             }
           ]
@@ -218,6 +218,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "00000000-0000-4000-8000-000000000002",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
   "tags": []
 }
