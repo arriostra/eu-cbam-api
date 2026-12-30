@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## EU CBAM Batch Liability Ledger\nCalculates certificates to surrender, EUR cost, isolated mark-up penalty, and 50t *de minimis* cliff exposure atomically via `POST /v1/calculate/batch` (1 credit per line; 0 credits if any line fails).\n\n### Setup (2 min)\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** → create a **Header Auth** credential:\n   - **Name:** `X-API-Key`\n   - **Value:** `<your_arr_beta_key>`\n3. Edit **Settings (Import Ledger)** with your own shipment lines (or swap in a Google Sheets node).\n4. Click **Test workflow**.",
+        "content": "## EU CBAM Batch Liability Ledger\nCalculates certificates to surrender, EUR cost, isolated mark-up penalty, and 50t *de minimis* cliff exposure atomically via `POST /v1/calculate/batch` (1 credit per line; 0 credits if any line fails).\n\n### Setup (2 min)\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** → create a **Header Auth** credential:\n   - **Name:** `X-API-Key`\n   - **Value:** `<your_arr_beta_key>`\n3. Edit **Settings (Import Ledger)** with your own shipment lines (or swap in a Google Sheets node).\n4. Click **Test workflow** and connect **Format Cliff Alert (Connect Slack/Email)** to Slack, Email, or Telegram.",
         "height": 400,
         "width": 520,
         "color": 4
@@ -89,15 +89,6 @@
         "url": "https://cbam.arriostra.com/v1/calculate/batch",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
@@ -114,7 +105,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const resp = $input.first().json;\nconst reqMeta = $('Build Batch Request').first().json;\nconst warningThreshold = Number(reqMeta.warning_tonnes ?? 40);\nconst priorYtdMass = Number(reqMeta.prior_ytd_mass_t ?? 0);\nconst summary = resp.summary ?? {};\nconst batchEligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst cumulativeYtdMass = priorYtdMass + batchEligibleMass;\nconst cliffTriggered = Array.isArray(resp.lines) && resp.lines.some((l) => l.scope_and_customs?.de_minimis_50t?.retroactive_full_year_triggered === true);\nconst approachingCliff = cliffTriggered || cumulativeYtdMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    batch_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    prior_ytd_mass_t: String(priorYtdMass),\n    cumulative_ytd_mass_t: String(cumulativeYtdMass),\n    cliff_triggered: cliffTriggered,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | YTD eligible mass: ${cumulativeYtdMass} t (prior ${priorYtdMass} + batch ${batchEligibleMass}) | Cliff triggered: ${cliffTriggered} | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
+        "jsCode": "const resp = $input.first().json;\nconst reqMeta = $('Build Batch Request').first().json;\nconst warningThreshold = Number(reqMeta.warning_tonnes ?? 40);\nconst priorYtdMass = Number(reqMeta.prior_ytd_mass_t ?? 0);\nconst summary = resp.summary ?? {};\nconst batchEligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst cumulativeYtdMass = Number((priorYtdMass + batchEligibleMass).toFixed(6));\nconst cliffTriggered = Array.isArray(resp.lines) && resp.lines.some((l) => l.scope_and_customs?.de_minimis_50t?.retroactive_full_year_triggered === true);\nconst approachingCliff = cliffTriggered || cumulativeYtdMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_quantity_mwh: summary.total_quantity_mwh ?? '0',\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    batch_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    prior_ytd_mass_t: String(priorYtdMass),\n    cumulative_ytd_mass_t: String(cumulativeYtdMass),\n    cliff_triggered: cliffTriggered,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | YTD eligible mass: ${cumulativeYtdMass} t (prior ${priorYtdMass} + batch ${batchEligibleMass}) | Cliff triggered: ${cliffTriggered} | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
       },
       "id": "code-summarize",
       "name": "Summarize Liability & 50t Warning",
@@ -159,6 +150,100 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [760, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-approaching-cliff",
+              "leftValue": "={{ $json.approaching_50t_cliff === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-approaching-cliff",
+      "name": "Approaching 50t Cliff?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1000, 120]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cliff-msg",
+              "name": "alert_message",
+              "value": "={{ '[CBAM 50t WARNING] ' + $json.summary_message }}",
+              "type": "string"
+            },
+            {
+              "id": "cliff-certs",
+              "name": "total_certificates_sum",
+              "value": "={{ $json.total_certificates_sum }}",
+              "type": "number"
+            },
+            {
+              "id": "cliff-cost",
+              "name": "total_estimated_cost_eur",
+              "value": "={{ $json.total_estimated_cost_eur }}",
+              "type": "string"
+            },
+            {
+              "id": "cliff-markup",
+              "name": "total_isolated_markup_penalty_eur",
+              "value": "={{ $json.total_isolated_markup_penalty_eur }}",
+              "type": "string"
+            },
+            {
+              "id": "cliff-ytd",
+              "name": "cumulative_ytd_mass_t",
+              "value": "={{ $json.cumulative_ytd_mass_t }}",
+              "type": "string"
+            },
+            {
+              "id": "cliff-triggered",
+              "name": "cliff_triggered",
+              "value": "={{ $json.cliff_triggered }}",
+              "type": "boolean"
+            },
+            {
+              "id": "cliff-dataset",
+              "name": "dataset_version",
+              "value": "={{ $json.dataset_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-cliff-alert",
+      "name": "Format Cliff Alert (Connect Slack/Email)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1260, 20]
+    },
+    {
+      "parameters": {},
+      "id": "below-threshold",
+      "name": "Below Warning Threshold",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1260, 220]
     }
   ],
   "connections": {
@@ -207,6 +292,35 @@
         [
           {
             "node": "Handle API Error (RFC 9457)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Liability & 50t Warning": {
+      "main": [
+        [
+          {
+            "node": "Approaching 50t Cliff?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approaching 50t Cliff?": {
+      "main": [
+        [
+          {
+            "node": "Format Cliff Alert (Connect Slack/Email)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Below Warning Threshold",
             "type": "main",
             "index": 0
           }

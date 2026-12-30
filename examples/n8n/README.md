@@ -7,15 +7,15 @@ Importable [n8n](https://n8n.io/) workflow templates for the **Arriostra EU CBAM
 | File | Auth Required | What It Does |
 | :--- | :---: | :--- |
 | [`cbam-scope-cn2027-checker.json`](./cbam-scope-cn2027-checker.json) | **None** (`10 req/day/IP`) | Checks CN8/TARIC10 codes against EU CBAM Annex I, flags **CN 2027** splits (`73089059 -> 73089053 / 73089058`), flags mandatory **`kg N`** fertiliser units (`28141000`, etc.), and detects 50 t *de minimis* cliff triggers (`Y137` -> `Y128`). Ready to connect to Telegram/Slack/Email. |
-| [`cbam-batch-liability-ledger.json`](./cbam-batch-liability-ledger.json) | **Free Beta Key** (`100 cr/mo`) | Builds and sends an atomic `POST /v1/calculate/batch` request (up to 25 lines in Public Beta), summarizes certificates to surrender, EUR cost, isolated mark-up penalty, and warns when cumulative eligible mass approaches the 50 t cliff. Includes RFC 9457 error handling branch. |
-| [`cbam-ai-mcp-triage-agent.json`](./cbam-ai-mcp-triage-agent.json) | **None** for scope, **Beta Key** for liability | Connects an n8n AI Agent to `https://cbam.arriostra.com/mcp` (`streamable-http`, `com.arriostra/cbam`). Swap the placeholder chat model credential for OpenAI, Gemini, Anthropic, or Ollama. |
+| [`cbam-batch-liability-ledger.json`](./cbam-batch-liability-ledger.json) | **Free Beta Key** (`100 cr/mo`) | Builds and sends an atomic `POST /v1/calculate/batch` request (up to 25 lines in Public Beta), summarizes certificates to surrender, EUR cost, isolated mark-up penalty, and routes through an `Approaching 50t Cliff?` alert branch ready for Slack/Email/Telegram. Includes RFC 9457 error handling branch. |
+| [`cbam-ai-mcp-triage-agent.json`](./cbam-ai-mcp-triage-agent.json) | **None** for scope, **Beta Key** for liability / XML | Connects an n8n AI Agent to `https://cbam.arriostra.com/mcp` (`streamable-http`, `com.arriostra/cbam`) with `cbam_check_scope_and_taric`, `cbam_calculate_liability`, and `cbam_validate_xml_preflight`. Swap the placeholder chat model credential for OpenAI, Gemini, Anthropic, or Ollama. |
 
 ## How to Import
 
 1. Open your n8n instance (`http://localhost:5678` for local testing).
 2. Go to **Workflows > Add workflow > Menu (`...`) > Import from File**.
 3. Select any `.json` file from this folder.
-4. For the **Batch Liability Ledger** (or `cbam_calculate_liability` in the MCP Agent):
+4. For the **Batch Liability Ledger** (or `cbam_calculate_liability` / `cbam_validate_xml_preflight` in the MCP Agent):
    - Request a free Public Beta API key at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
    - Create an n8n **Header Auth** credential with **Name:** `X-API-Key` and **Value:** `<your_api_key>`.
    - Select that credential on the HTTP Request / MCP Client Tool node.

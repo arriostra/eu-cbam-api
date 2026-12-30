@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## EU CBAM Annex I Scope & CN 2027 Checker\n**Zero API key required** (up to 10 req/day/IP anonymous; 50 req/day with a free Beta API key from https://arriostra.com/#beta-key).\n\n### Quick Start\n1. Edit the **Settings (Sample Shipments)** node with your own CN8/TARIC10 codes, origin countries, YTD tonnes, and shipment net mass.\n2. Click **Test workflow**.\n3. Connect the **Format Alert** output to Telegram, Slack, Email, or Google Sheets.\n\n**CN 2027 tip:** Codes like `73089059` flag `split_in_cn_2027` (`73089053` / `73089058`), and fertilisers like `28141000` flag `supplementary_unit_kg_n_added_2027`.",
+        "content": "## EU CBAM Annex I Scope & CN 2027 Checker\n**Zero API key required** (up to 10 req/day/IP anonymous; 50 req/day with a free Beta API key from https://arriostra.com/#beta-key).\n\n### Quick Start\n1. Edit the **Settings (Sample Shipments)** node with your own CN8/TARIC10 codes, origin countries, YTD tonnes, and shipment net mass.\n2. Click **Test workflow**.\n3. Connect the **Format Alert** output to Telegram, Slack, Email, or Google Sheets.\n4. To scale past `10 req/day/IP` (up to `50 req/day`), enable **Header Auth** (`X-API-Key`) on **Check CBAM Scope & CN 2027**. Built-in batching (1 req / 3.1 s) keeps requests under the `20 req/min` Beta rate limit.\n\n**CN 2027 tip:** Codes like `73089059` flag `split_in_cn_2027` (`73089053` / `73089058`), and fertilisers like `28141000` flag `supplementary_unit_kg_n_added_2027`.",
         "height": 360,
         "width": 500,
         "color": 4
@@ -97,6 +97,12 @@
           ]
         },
         "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3100
+            }
+          },
           "timeout": 15000
         }
       },
