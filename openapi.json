@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Arriostra EU CBAM Definitive Regime API",
-    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks, and multi-year financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
+    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, IR (EU) 2026/2163 CN 2027 correlation, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks (incl. optional precursors[] Column A/B), Article 9 ECB annual FX conversion, CN 27160000 electricity MWh BYO, anti-XXE XML/XSD pre-flight validation (POST /v1/validate-declaration), and multi-year financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
     "contact": {
       "name": "Arriostra Support",
       "url": "https://arriostra.com/",
@@ -3849,7 +3849,7 @@
           },
           "planned_version": {
             "type": "string",
-            "description": "Target API version when a feature is deferred (e.g. 'v0.2' for electricity)."
+            "description": "Target API version when a feature is deferred or requires a capability release (e.g. 'v0.2' for electricity MWh BYO)."
           },
           "retry_after_seconds": {
             "type": "integer",
