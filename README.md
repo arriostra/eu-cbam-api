@@ -64,7 +64,7 @@ Key fields excerpt (the full response also includes `price_status`, `price_publi
 }
 ```
 
-See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`examples/`](./examples) for shell, Python, n8n workflows, and MCP JSON-RPC 2.0 snippets.
+See [`openapi.json`](./openapi.json) for the complete OpenAPI 3.1 schema and [`examples/`](./examples) for shell, Python, TypeScript/Node 20+ ([`scope_and_calculate.ts`](./examples/scope_and_calculate.ts)), n8n workflows, and MCP JSON-RPC 2.0 snippets.
 
 ---
 

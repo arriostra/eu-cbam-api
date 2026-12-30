@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run CLI unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate n8n workflow templates and secret hygiene
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          secret_re = re.compile(r"(arr_beta_[A-Za-z0-9]{10,}|arr_live_[A-Za-z0-9]{10,}|rk_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{10,})")
+          paths = sorted(pathlib.Path("examples/n8n").glob("*.json"))
+          assert paths, "No n8n JSON templates found"
+          for p in paths:
+              raw = p.read_text(encoding="utf-8")
+              assert not secret_re.search(raw), f"Potential secret found in {p}"
+              data = json.loads(raw)
+              assert data.get("active") is False, f"{p}: active must be false"
+              assert data.get("settings", {}).get("executionOrder") == "v1", (
+                  f"{p}: settings.executionOrder must be 'v1'"
+              )
+              print(f"OK n8n template: {p}")
+          PY
+
+      - name: Validate OpenAPI and MCP server manifests
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+
+          openapi = json.loads(pathlib.Path("openapi.json").read_text(encoding="utf-8"))
+          server = json.loads(pathlib.Path("server.json").read_text(encoding="utf-8"))
+          oa_ver = openapi["info"]["version"]
+          srv_ver = server["version"]
+          assert oa_ver == srv_ver, f"Version mismatch: openapi={oa_ver} vs server.json={srv_ver}"
+          assert openapi["openapi"].startswith("3.1"), f"Unexpected OpenAPI version: {openapi['openapi']}"
+          print(f"OK manifests aligned at v{oa_ver}")
+          PY
