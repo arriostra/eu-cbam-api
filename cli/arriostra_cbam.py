@@ -31,14 +31,20 @@ def _request_json(
     *,
     api_key: str | None = None,
     payload: dict[str, Any] | None = None,
+    raw_body: bytes | None = None,
+    content_type: str | None = None,
     timeout: float = 15.0,
 ) -> tuple[int, dict[str, Any]]:
     headers = {"Accept": "application/json", "User-Agent": "arriostra-cbam-cli/0.2.0"}
     if api_key:
         headers["X-API-Key"] = api_key
     data: bytes | None = None
-    if payload is not None:
-        headers["Content-Type"] = "application/json"
+    if raw_body is not None:
+        if content_type:
+            headers["Content-Type"] = content_type
+        data = raw_body
+    elif payload is not None:
+        headers["Content-Type"] = content_type or "application/json"
         data = json.dumps(payload).encode("utf-8")
 
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -139,19 +145,42 @@ def _cmd_calculate(args: argparse.Namespace) -> int:
         )
         return 2
 
+    has_mass = args.mass is not None
+    has_mwh = args.quantity_mwh is not None
+    if has_mass == has_mwh:
+        print(
+            "ERROR: Provide exactly one of --mass (tonnes) or --quantity-mwh (CN 27160000).",
+            file=sys.stderr,
+        )
+        return 2
+    if (args.carbon_price_local is None) != (args.currency is None):
+        print(
+            "ERROR: --carbon-price-local and --currency must be provided together.",
+            file=sys.stderr,
+        )
+        return 2
+
     payload: dict[str, Any] = {
         "cn_code": args.code,
         "origin_country_iso2": args.origin.upper(),
-        "net_mass_t": str(args.mass),
         "import_period": args.period,
         "method": args.method,
     }
+    if has_mass:
+        payload["net_mass_t"] = str(args.mass)
+    else:
+        payload["quantity_mwh"] = str(args.quantity_mwh)
+    if args.emission_factor is not None:
+        payload["electricity_emission_factor_tco2e_per_mwh"] = str(args.emission_factor)
     if args.ytd is not None:
         payload["ytd_net_mass_t"] = str(args.ytd)
     if args.actual_see is not None:
         payload["actual_see_tco2e_per_t"] = str(args.actual_see)
     if args.carbon_price is not None:
         payload["carbon_price_paid_eur_per_tco2e"] = str(args.carbon_price)
+    if args.carbon_price_local is not None and args.currency is not None:
+        payload["carbon_price_paid_local_per_tco2e"] = str(args.carbon_price_local)
+        payload["carbon_price_currency"] = args.currency.upper()
 
     base = args.base_url.rstrip("/")
     status, body = _request_json(
@@ -171,10 +200,17 @@ def _cmd_calculate(args: argparse.Namespace) -> int:
     fin = d.get("certificates_and_financials", {})
     sc = d.get("scope_and_customs", {})
     dm = sc.get("de_minimis_50t") or {}
+    art9 = d.get("article_9_deduction") or {}
     meta = body.get("meta", {})
-    print(f"Code / Origin:  {sc.get('normalized_code')} / {sc.get('origin_country_iso2')} ({args.mass} t, {fin.get('import_period')})")
+    qty_label = f"{args.quantity_mwh} MWh" if has_mwh else f"{args.mass} t"
+    print(f"Code / Origin:  {sc.get('normalized_code')} / {sc.get('origin_country_iso2')} ({qty_label}, {fin.get('import_period')})")
     if dm:
         print(f"TARIC Y Code:   {dm.get('recommended_taric_document_code')}")
+    if art9.get("ecb_fx_rate_per_eur") is not None:
+        print(
+            f"ECB FX:         {art9.get('original_currency')} -> EUR @ "
+            f"{art9.get('ecb_fx_rate_per_eur')} (ref {art9.get('ecb_fx_reference_year')})"
+        )
     print(f"Cert Price:     {fin.get('certificate_price_eur')} EUR/tCO2e")
     print(f"Certificates:   {fin.get('certificates_to_surrender')} (unrounded: {fin.get('certificates_unrounded')})")
     print(f"Estimated Cost: {fin.get('estimated_cost_eur')} EUR")
@@ -189,6 +225,72 @@ def _cmd_calculate(args: argparse.Namespace) -> int:
                 f"  - {p.get('year')}: {p.get('certificates_to_surrender')} certs | "
                 f"{p.get('estimated_cost_eur')} EUR"
             )
+    print(f"Dataset:        {meta.get('dataset_version')}")
+    print(LEGAL_FOOTER)
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    if not args.api_key:
+        print(
+            "ERROR: API key required for 'validate'. "
+            f"Set ARRIOSTRA_API_KEY or pass --api-key. Free Beta key: {BETA_KEY_URL}",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.xml_file == "-":
+        xml_bytes = sys.stdin.buffer.read()
+    else:
+        try:
+            with open(args.xml_file, "rb") as fh:
+                xml_bytes = fh.read()
+        except OSError as exc:
+            print(f"ERROR: Could not read XML file '{args.xml_file}': {exc}", file=sys.stderr)
+            return 2
+
+    if not xml_bytes or not xml_bytes.strip():
+        print("ERROR: XML input is empty.", file=sys.stderr)
+        return 2
+
+    params: dict[str, str] = {"schema_profile": args.profile}
+    if args.no_taxud_patches:
+        params["apply_taxud_patches"] = "false"
+    if args.no_semantic_checks:
+        params["run_semantic_checks"] = "false"
+    if args.max_errors is not None:
+        params["max_errors"] = str(args.max_errors)
+
+    base = args.base_url.rstrip("/")
+    url = f"{base}/v1/validate-declaration?{urllib.parse.urlencode(params)}"
+    status, body = _request_json(
+        "POST",
+        url,
+        api_key=args.api_key,
+        raw_body=xml_bytes,
+        content_type="application/xml",
+        timeout=args.timeout,
+    )
+    if status >= 400:
+        return _print_problem(status, body)
+    if args.json:
+        print(json.dumps(body, indent=2))
+        return 0
+
+    d = body.get("data", {})
+    meta = body.get("meta", {})
+    print(f"Valid:          {d.get('valid')}")
+    print(f"Profile:        {d.get('schema_profile')}")
+    print(f"XSD Valid:      {d.get('xsd_valid')}")
+    print(f"Semantic Valid: {d.get('semantic_valid')}")
+    print(f"Errors / Warns: {d.get('error_count', 0)} / {d.get('warning_count', 0)}")
+    findings = list(d.get("errors") or []) + list(d.get("warnings") or [])
+    for item in findings[:10]:
+        sev = item.get("severity", "error")
+        code = item.get("code", "issue")
+        path = item.get("path") or "/"
+        msg = item.get("message") or ""
+        print(f"  [{sev}] {code} @ {path}: {msg}")
     print(f"Dataset:        {meta.get('dataset_version')}")
     print(LEGAL_FOOTER)
     return 0
@@ -233,7 +335,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_calc = sub.add_parser("calculate", help="Calculate EU CBAM certificate liability")
     p_calc.add_argument("code", help="8-digit CN or 10-digit TARIC code")
     p_calc.add_argument("--origin", required=True, help="ISO-2 origin country code (e.g. TR)")
-    p_calc.add_argument("--mass", required=True, help="Net mass in tonnes")
+    p_calc.add_argument("--mass", default=None, help="Net mass in tonnes (mutually exclusive with --quantity-mwh)")
+    p_calc.add_argument("--quantity-mwh", default=None, help="Electricity quantity in MWh (CN 27160000)")
+    p_calc.add_argument(
+        "--emission-factor",
+        default=None,
+        help="User-supplied electricity emission factor (tCO2e/MWh) for CN 27160000",
+    )
     p_calc.add_argument("--period", required=True, help="Statutory period (e.g. 2026-Q3 or 2027-W01)")
     p_calc.add_argument("--ytd", help="Prior cumulative YTD net mass in tonnes")
     p_calc.add_argument(
@@ -244,7 +352,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_calc.add_argument("--actual-see", help="Verified actual SEE (actual_emissions only)")
     p_calc.add_argument("--carbon-price", help="Verified Art. 9 carbon price paid EUR/tCO2e")
+    p_calc.add_argument(
+        "--carbon-price-local",
+        default=None,
+        help="Verified Art. 9 carbon price paid in local currency (converted via ECB annual FX)",
+    )
+    p_calc.add_argument(
+        "--currency",
+        default=None,
+        help="ISO 4217 currency code for --carbon-price-local (e.g. GBP, USD, TRY)",
+    )
     p_calc.set_defaults(func=_cmd_calculate)
+
+    p_val = sub.add_parser("validate", help="Pre-flight validate an EU CBAM XML declaration")
+    p_val.add_argument("xml_file", help="Path to XML declaration file (or '-' to read from stdin)")
+    p_val.add_argument(
+        "--profile",
+        choices=("transitional_qreport_v18_30", "definitive_annual_v1"),
+        default="transitional_qreport_v18_30",
+        help="Target DG TAXUD XSD schema profile (default: transitional_qreport_v18_30)",
+    )
+    p_val.add_argument(
+        "--no-taxud-patches",
+        action="store_true",
+        help="Disable official TAXUD XSD compatibility patches",
+    )
+    p_val.add_argument(
+        "--no-semantic-checks",
+        action="store_true",
+        help="Skip Layer 2 EU CBAM semantic validation rules",
+    )
+    p_val.add_argument("--max-errors", type=int, default=None, help="Maximum issues to return")
+    p_val.set_defaults(func=_cmd_validate)
 
     return parser
 

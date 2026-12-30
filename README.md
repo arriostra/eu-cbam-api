@@ -87,11 +87,23 @@ python3 cli/arriostra_cbam.py scope 28141000 --year 2027
 # Calculate definitive liability (free Beta API key via ARRIOSTRA_API_KEY)
 export ARRIOSTRA_API_KEY="your_free_beta_key"
 python3 cli/arriostra_cbam.py calculate 72071114 --origin TR --mass 100 --period 2026-Q3
+
+# Electricity (CN 27160000, MWh BYO emission factor) & local-currency Art. 9 (ECB FX)
+python3 cli/arriostra_cbam.py calculate 27160000 --origin GB --quantity-mwh 50 \
+  --emission-factor 0.40 --period 2026-Q3 --method actual_emissions \
+  --carbon-price-local 10 --currency GBP
+
+# Pre-flight XML/XSD + semantic validation (raw UTF-8 XML, 5 credits/XML)
+python3 cli/arriostra_cbam.py validate declaration.xml --profile transitional_qreport_v18_30
 ```
 
 ---
 
 ## MCP Server Configuration
+
+[![Arriostra EU CBAM MCP connector](https://glama.ai/mcp/connectors/com.arriostra/cbam/badges/score.svg)](https://glama.ai/mcp/connectors/com.arriostra/cbam)
+
+Browse tool definitions, check the connector quality score, and test the live server online via [Glama MCP connector](https://glama.ai/mcp/connectors/com.arriostra/cbam).
 
 Connect MCP clients (Claude, Cursor, VS Code, etc.) to the stateless Streamable HTTP endpoint at `https://cbam.arriostra.com/mcp`:
 
