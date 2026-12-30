@@ -8,10 +8,10 @@ import os
 import sys
 import urllib.request
 
-BASE_URL = os.environ.get("CBAM_BASE_URL", "https://cbam.arriostra.com").rstrip("/")
+BASE_URL = os.environ.get("ARRIOSTRA_BASE_URL", "https://cbam.arriostra.com").rstrip("/")
 if not BASE_URL.startswith(("https://", "http://")):
-    raise ValueError("CBAM_BASE_URL must start with https:// or http://")
-API_KEY = os.environ.get("CBAM_API_KEY", "").strip()
+    raise ValueError("ARRIOSTRA_BASE_URL must start with https:// or http://")
+API_KEY = os.environ.get("ARRIOSTRA_API_KEY", "").strip()
 
 
 def calculate_cbam(
@@ -55,7 +55,7 @@ def calculate_cbam(
 if __name__ == "__main__":
     if not API_KEY and not BASE_URL.startswith(("http://localhost", "http://127.0.0.1")):
         print(
-            "Set CBAM_API_KEY before calling https://cbam.arriostra.com/v1/calculate.\n"
+            "Set ARRIOSTRA_API_KEY before calling https://cbam.arriostra.com/v1/calculate.\n"
             "Request a free Beta API key at https://arriostra.com/#beta-key",
             file=sys.stderr,
         )

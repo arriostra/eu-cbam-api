@@ -39,12 +39,12 @@ Version: `v0.2.0` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 ## Real Output Sample (`100 t` Turkish Steel `72071114`, `2026-Q3`)
 
 ```bash
-export CBAM_BASE_URL="https://cbam.arriostra.com"  # Or http://localhost:8000 for local dev
-export CBAM_API_KEY="your_free_beta_key"
+export ARRIOSTRA_BASE_URL="https://cbam.arriostra.com"  # Or http://localhost:8000 for local dev
+export ARRIOSTRA_API_KEY="your_free_beta_key"
 
-curl -sS -X POST "${CBAM_BASE_URL}/v1/calculate" \
+curl -sS -X POST "${ARRIOSTRA_BASE_URL}/v1/calculate" \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${CBAM_API_KEY}" \
+  -H "Authorization: Bearer ${ARRIOSTRA_API_KEY}" \
   -d '{
     "cn_code": "72071114",
     "origin_country_iso2": "TR",
@@ -160,11 +160,11 @@ Every authenticated response includes `X-Arriostra-Credits-Cost`, `X-Arriostra-C
 
 Need higher quotas, larger batches, or higher XML payload limits (up to `10 MiB`)? Join the [Production Waitlist](https://arriostra.com/waitlist). **All planned prices exclude VAT** and are indicative, subject to change before commercial launch:
 
-| Tier | Planned Price (excl. VAT) | Monthly Credits | Max Batch | Rate Limit | Auth Scope / Day | API Keys &amp; Support (Best-Effort) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| [**Starter**](https://arriostra.com/waitlist?tier=starter) | 39 €/mo | 2,500 | 100 lines | 60 req/min | 2,500 | 1 key, email (`2 business-day target`) |
-| [**Pro**](https://arriostra.com/waitlist?tier=pro) *(Recommended)* | 99 €/mo | 12,500 | 250 lines | 150 req/min | 10,000 | Up to 3 keys, email (`2 business-day target`) |
-| [**Scale**](https://arriostra.com/waitlist?tier=scale) | 249 €/mo | 75,000 | 500 lines | 300 req/min | 50,000 | Up to 10 keys, priority email triage (`within 2 business days`) |
+| Tier | Planned Price (excl. VAT) | Monthly Credits | Max Batch | Max XML | Rate Limit | Auth Scope / Day | API Keys &amp; Support (Best-Effort) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| [**Starter**](https://arriostra.com/waitlist?tier=starter) | 39 €/mo | 2,500 | 100 lines | 2 MiB | 60 req/min | 2,500 | 1 key, email (`2 business-day target`) |
+| [**Pro**](https://arriostra.com/waitlist?tier=pro) *(Recommended)* | 99 €/mo | 12,500 | 250 lines | 5 MiB | 150 req/min | 10,000 | Up to 3 keys, email (`2 business-day target`) |
+| [**Scale**](https://arriostra.com/waitlist?tier=scale) | 249 €/mo | 75,000 | 500 lines | 10 MiB | 300 req/min | 50,000 | Up to 10 keys, priority email triage (`within 2 business days`) |
 
 - **Metering:** `1 credit = 1 CBAM calculation line`; `5 credits = 1 XSD XML validation`; Scope &amp; TARIC Y checks = `0 credits`.
 - **Included &amp; Capacity Boosts:** Full REST and MCP access, weekly DG TAXUD certificate price updates (`2027+`), annual billing (`2 months free`), and optional tier-scoped same-cycle capacity boosts (`+1,000 cr / 22 €`, `+5,000 cr / 55 €`, `+30,000 cr / 139 €`, all excl. VAT, current cycle only, no rollover).

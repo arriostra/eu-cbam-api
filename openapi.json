@@ -173,6 +173,9 @@
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             },
             "content": {
@@ -215,6 +218,21 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected internal server error (sanitized RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             },
             "content": {
@@ -344,6 +362,9 @@
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             },
             "content": {
@@ -386,6 +407,21 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected internal server error (sanitized RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             },
             "content": {
@@ -546,6 +582,9 @@
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             },
             "content": {
@@ -588,6 +627,21 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected internal server error (sanitized RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             },
             "content": {
@@ -660,7 +714,7 @@
           "Declaration Validation"
         ],
         "summary": "Pre-flight validate EU CBAM XML declaration (anti-XXE XSD + semantic rules)",
-        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit is 2 MiB in Public Beta/Starter (up to 10 MiB on higher plans;\n512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts 5 credits on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 415 (bad media\n  type), or HTTP 501 (`schema_not_yet_published`).",
+        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit is 2 MiB in Public Beta/Starter (up to 10 MiB on higher plans;\n512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts 5 credits on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 413 (payload\n  exceeds plan XML limit), HTTP 415 (bad media type), or HTTP 501\n  (`schema_not_yet_published`).",
         "operationId": "validateDeclaration",
         "parameters": [
           {
@@ -745,7 +799,7 @@
             }
           },
           "400": {
-            "description": "Invalid input payload (RFC 9457)",
+            "description": "XML security violation (anti-XXE/DoS), syntax error, or bad JSON.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -760,7 +814,7 @@
             }
           },
           "501": {
-            "description": "Requested official DG TAXUD schema profile is not yet published (e.g. definitive_annual_v1)",
+            "description": "Requested official schema profile has not yet been published by DG TAXUD (e.g. 'definitive_annual_v1'). Credits are automatically refunded (cost=0).",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -779,6 +833,9 @@
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             },
             "content": {
@@ -821,6 +878,21 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected internal server error (sanitized RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             },
             "content": {
@@ -1025,6 +1097,9 @@
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             },
             "content": {
@@ -1067,6 +1142,21 @@
               },
               "X-RateLimit-Reset": {
                 "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected internal server error (sanitized RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
               }
             },
             "content": {
@@ -1228,7 +1318,7 @@
               }
             ],
             "title": "Commission Default Carbon Price Published",
-            "description": "Whether Commission default carbon prices are published for default_values (False as of Dec 2026), or null for actual_emissions/exempt."
+            "description": "Whether Commission default carbon prices are published for default_values (False until published in the CBAM Registry), or null for actual_emissions/exempt."
           },
           "carbon_price_paid_eur_per_tco2e": {
             "anyOf": [
@@ -1456,6 +1546,12 @@
             "title": "Total Net Mass T",
             "description": "Sum of net_mass_t across all lines in the batch (tonnes)."
           },
+          "total_quantity_mwh": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Quantity Mwh",
+            "description": "Sum of quantity_mwh across electricity lines in the batch (MWh)."
+          },
           "de_minimis_eligible_mass_t": {
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
@@ -1516,6 +1612,7 @@
         "required": [
           "line_count",
           "total_net_mass_t",
+          "total_quantity_mwh",
           "de_minimis_eligible_mass_t",
           "total_certificates_to_surrender",
           "total_certificates_unrounded",
@@ -1737,6 +1834,20 @@
             ],
             "title": "Carbon Price Currency",
             "description": "ISO 4217 3-letter currency code for carbon_price_paid_local_per_tco2e (e.g. 'GBP', 'CNY', 'TRY', 'KRW', 'USD', 'EUR')."
+          },
+          "carbon_price_reporting_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2034.0,
+                "minimum": 2025.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbon Price Reporting Year",
+            "description": "Optional reporting period year used to select the ECB annual average FX rate under Art. 6(1) IR (EU) 2026/2498. Defaults to the import year."
           },
           "override_certificate_price_eur": {
             "anyOf": [
@@ -3848,7 +3959,40 @@
           },
           "planned_version": {
             "type": "string",
-            "description": "Target API version when a feature is deferred or requires a capability release (e.g. 'v0.2' for electricity MWh BYO)."
+            "description": "Optional target API version when a future capability is not yet released."
+          },
+          "beta_key_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL to obtain a free Public Beta API key."
+          },
+          "profile_id": {
+            "type": "string",
+            "description": "Requested DG TAXUD XSD schema profile identifier (present on HTTP 501 schema_not_yet_published)."
+          },
+          "expected_publication": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Expected official DG TAXUD publication window (present on HTTP 501 schema_not_yet_published)."
+          },
+          "available_profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Currently active XSD schema profile identifiers (present on HTTP 501 schema_not_yet_published)."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based XML line number (present on xml_syntax_error)."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based XML column number (present on xml_syntax_error)."
           },
           "retry_after_seconds": {
             "type": "integer",
@@ -3886,6 +4030,12 @@
         "schema": {
           "type": "integer",
           "minimum": 1
+        }
+      },
+      "WWW-Authenticate": {
+        "description": "HTTP authentication challenge returned on 401 responses (e.g. Bearer realm).",
+        "schema": {
+          "type": "string"
         }
       },
       "Cache-Control": {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="${CBAM_BASE_URL:-https://cbam.arriostra.com}"
-API_KEY="${CBAM_API_KEY:-}"
+BASE_URL="${ARRIOSTRA_BASE_URL:-https://cbam.arriostra.com}"
+API_KEY="${ARRIOSTRA_API_KEY:-}"
 
 echo "==> 1. MCP tools/list (public discovery)"
 curl -sS -X POST "${BASE_URL}/mcp" \
@@ -11,7 +11,7 @@ curl -sS -X POST "${BASE_URL}/mcp" \
 
 echo "==> 2. MCP tools/call cbam_calculate_liability"
 if [[ -z "${API_KEY}" && "${BASE_URL}" != http://localhost* && "${BASE_URL}" != http://127.0.0.1* ]]; then
-  echo "Set CBAM_API_KEY before calling tools/call on ${BASE_URL}/mcp." >&2
+  echo "Set ARRIOSTRA_API_KEY before calling tools/call on ${BASE_URL}/mcp." >&2
   echo "Request a free Beta API key at https://arriostra.com/#beta-key" >&2
   exit 1
 fi

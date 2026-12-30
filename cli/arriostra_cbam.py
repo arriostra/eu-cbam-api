@@ -200,7 +200,7 @@ def _cmd_calculate(args: argparse.Namespace) -> int:
     fin = d.get("certificates_and_financials", {})
     sc = d.get("scope_and_customs", {})
     dm = sc.get("de_minimis_50t") or {}
-    art9 = d.get("article_9_deduction") or {}
+    art9 = d.get("article_9_carbon_price_deduction") or {}
     meta = body.get("meta", {})
     qty_label = f"{args.quantity_mwh} MWh" if has_mwh else f"{args.mass} t"
     print(f"Code / Origin:  {sc.get('normalized_code')} / {sc.get('origin_country_iso2')} ({qty_label}, {fin.get('import_period')})")
@@ -279,18 +279,23 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
     d = body.get("data", {})
     meta = body.get("meta", {})
+    profile = d.get("schema_profile") or {}
+    profile_id = profile.get("profile_id") if isinstance(profile, dict) else profile
+    stats = d.get("stats") or {}
+    err_count = int(stats.get("xsd_error_count", 0)) + int(stats.get("semantic_error_count", 0))
+    warn_count = int(stats.get("semantic_warning_count", 0))
     print(f"Valid:          {d.get('valid')}")
-    print(f"Profile:        {d.get('schema_profile')}")
+    print(f"Profile:        {profile_id}")
     print(f"XSD Valid:      {d.get('xsd_valid')}")
     print(f"Semantic Valid: {d.get('semantic_valid')}")
-    print(f"Errors / Warns: {d.get('error_count', 0)} / {d.get('warning_count', 0)}")
-    findings = list(d.get("errors") or []) + list(d.get("warnings") or [])
-    for item in findings[:10]:
+    print(f"Errors / Warns: {err_count} / {warn_count}")
+    diagnostics = list(d.get("diagnostics") or [])
+    for item in diagnostics[:10]:
         sev = item.get("severity", "error")
         code = item.get("code", "issue")
-        path = item.get("path") or "/"
+        xpath = item.get("xpath") or item.get("path") or "/"
         msg = item.get("message") or ""
-        print(f"  [{sev}] {code} @ {path}: {msg}")
+        print(f"  [{sev}] {code} @ {xpath}: {msg}")
     print(f"Dataset:        {meta.get('dataset_version')}")
     print(LEGAL_FOOTER)
     return 0
@@ -309,7 +314,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--api-key",
         default=os.environ.get("ARRIOSTRA_API_KEY", ""),
-        help="Optional API key for scope; required for calculate (env: ARRIOSTRA_API_KEY)",
+        help="Optional API key for scope; required for calculate and validate (env: ARRIOSTRA_API_KEY)",
     )
     parser.add_argument(
         "--timeout",

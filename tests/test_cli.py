@@ -171,7 +171,7 @@ class TestArriostraCbamCli(unittest.TestCase):
                         "normalized_code": "27160000",
                         "origin_country_iso2": "GB",
                     },
-                    "article_9_deduction": {
+                    "article_9_carbon_price_deduction": {
                         "original_currency": "GBP",
                         "ecb_fx_rate_per_eur": "0.8467",
                         "ecb_fx_reference_year": 2025,
@@ -296,20 +296,25 @@ class TestArriostraCbamCli(unittest.TestCase):
                 "meta": {"dataset_version": "2026-12-30.sha256:test"},
                 "data": {
                     "valid": False,
-                    "schema_profile": "transitional_qreport_v18_30",
+                    "schema_profile": {
+                        "profile_id": "transitional_qreport_v18_30",
+                        "status": "active",
+                    },
                     "xsd_valid": True,
                     "semantic_valid": False,
-                    "error_count": 1,
-                    "warning_count": 0,
-                    "errors": [
+                    "stats": {
+                        "xsd_error_count": 0,
+                        "semantic_error_count": 1,
+                        "semantic_warning_count": 0,
+                    },
+                    "diagnostics": [
                         {
                             "severity": "error",
                             "code": "cn_not_in_scope",
-                            "path": "/QReport/ImportedGood[1]/CNCode",
+                            "xpath": "/QReport/ImportedGood[1]/CNCode",
                             "message": "CN code is outside Annex I scope.",
                         }
                     ],
-                    "warnings": [],
                 },
             }
         )
@@ -344,8 +349,21 @@ class TestArriostraCbamCli(unittest.TestCase):
         self.assertIn("max_errors=25", req.full_url)
         text = out.getvalue()
         self.assertIn("Valid:          False", text)
+        self.assertIn("Profile:        transitional_qreport_v18_30", text)
+        self.assertIn("Errors / Warns: 1 / 0", text)
+        self.assertIn("/QReport/ImportedGood[1]/CNCode", text)
         self.assertIn("cn_not_in_scope", text)
         self.assertIn("CC BY 4.0", text)
+
+    def test_validate_empty_xml_returns_2(self) -> None:
+        with tempfile.NamedTemporaryFile(suffix=".xml") as tmp:
+            tmp.write(b"   \n")
+            tmp.flush()
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = arriostra_cbam.main(["--api-key", "test_key_placeholder", "validate", tmp.name])
+        self.assertEqual(rc, 2)
+        self.assertIn("empty", err.getvalue().lower())
 
 
 if __name__ == "__main__":
