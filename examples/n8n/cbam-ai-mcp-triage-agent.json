@@ -3,29 +3,67 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## AI Customs & EU CBAM Triage Agent (MCP)\nConnects an n8n AI Agent to Arriostra's stateless Streamable HTTP MCP server (`com.arriostra/cbam`) at `https://cbam.arriostra.com/mcp`.\n\n### Quick Start\n1. Attach your preferred LLM credential to **Chat Model** (or swap it for Gemini / Anthropic / Ollama).\n2. Out of the box, **Arriostra CBAM MCP** uses `authentication: none` so `cbam_check_scope_and_taric` works immediately with zero API key (`10 req/day/IP`).\n3. To enable `cbam_calculate_liability`, `cbam_validate_xml_preflight` (5 cr/XML, refunded on errors), and `50 req/day` scope checks, change **Arriostra CBAM MCP** authentication to **Header Auth** (`X-API-Key: <your_arr_beta_key>` from **https://arriostra.com/#beta-key**).\n4. Open **Chat** and ask: *\"Is CN 73089059 from Turkey still valid in 2027, and what about 28141000?\"*",
-        "height": 420,
-        "width": 560,
-        "color": 4
+        "content": "## AI Customs & EU CBAM Triage Agent (Stateless MCP)\n\n### How it works\nConnects an n8n **AI Agent** to Arriostra's stateless Streamable HTTP MCP server (`com.arriostra/cbam`) at `https://cbam.arriostra.com/mcp`. The agent is instructed to always call live DG TAXUD-backed tools instead of guessing: `cbam_check_scope_and_taric` (Annex I scope, CN 2027 splits, `kg N` fertiliser units, 50 t cliff, TARIC Y), `cbam_calculate_liability` (`Decimal` liability with MRTR `input_required` TARIC10 disambiguation at `0 credits`), and `cbam_validate_xml_preflight` (hardened XML/XSD parsing against bundled official DG TAXUD profiles with no external network lookups + Layer 2 semantic checks).\n\n### Setup\n1. Attach your LLM credential to **OpenAI Model** (or swap it for Gemini, Anthropic, or Ollama).\n2. Out of the box, **CBAM MCP** uses `authentication: none`, so `cbam_check_scope_and_taric` works immediately (`10 req/day/IP`).\n3. To unlock `cbam_calculate_liability`, `cbam_validate_xml_preflight` (`5 cr/XML`; `0 credits` on XML security/syntax errors, plan limit exceeded, or `schema_not_yet_published`), and `50 req/day` scope checks, switch authentication to **Header Auth** (`X-API-Key`) or **Bearer Auth** with a free key from **https://arriostra.com/#beta-key**.\n4. Click **Open chat** and try:\n   - *\"Is CN 73089059 from Turkey still valid in 2027, and what about 28141000?\"*\n   - *\"Calculate liability for 20 t of CN 25231000 from Turkey in 2026-Q3.\"*\n\n### Customization\n- MCP XML input is capped at `480,000` chars (`512 KiB` HTTP body limit); direct `2-10 MiB` declarations to REST `POST /v1/validate-declaration`.\n- Connect **Chat Trigger** / Agent output to Slack, Telegram, Email, or Webhook triage flows.",
+        "height": 540,
+        "width": 720,
+        "color": 1
       },
-      "id": "sticky-setup",
-      "name": "Sticky Note — Setup",
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-280, -340]
+      "position": [
+        -320,
+        -560
+      ]
     },
     {
       "parameters": {
         "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956). Apply human review to AI-mediated outputs before customs or regulatory filings.\n- **Privacy:** Zero PII required. Do not pass personal data in chat prompts.",
-        "height": 280,
-        "width": 520,
-        "color": 6
+        "height": 260,
+        "width": 560,
+        "color": 7
       },
       "id": "sticky-legal",
       "name": "Sticky Note — Legal",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [320, -340]
+      "position": [
+        440,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Chat & Compliance Agent\nHandles multi-turn triage and enforces tool-backed answers + legal footer.",
+        "height": 250,
+        "width": 760,
+        "color": 7
+      },
+      "id": "sticky-section-agent",
+      "name": "Sticky Note — 1. Chat & Compliance Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. LLM, Memory & Stateless MCP\nAttach your LLM key; MCP works with `none` for scope or Header/Bearer Auth for all 3 tools.",
+        "height": 240,
+        "width": 1020,
+        "color": 7
+      },
+      "id": "sticky-section-subnodes",
+      "name": "Sticky Note — 2. LLM, Memory & Stateless MCP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        320
+      ]
     },
     {
       "parameters": {
@@ -35,19 +73,25 @@
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [-220, 120]
+      "position": [
+        -220,
+        130
+      ]
     },
     {
       "parameters": {
         "options": {
-          "systemMessage": "You are an EU CBAM customs and compliance triage assistant.\n\nRules:\n1. Always call the connected Arriostra CBAM MCP tools (`cbam_check_scope_and_taric`, `cbam_calculate_liability`, `cbam_validate_xml_preflight`) instead of guessing CN codes, TARIC Y document codes, CN 2027 splits, benchmarks, XML validity, or certificate prices.\n2. If the MCP server returns `input_required` (TARIC10 disambiguation needed), ask the user to confirm the exact 10-digit TARIC code before calling `cbam_calculate_liability` again.\n3. If `cbam_calculate_liability` or `cbam_validate_xml_preflight` fails with `401 missing_api_key`, explain clearly that scope checks work anonymously (`10 req/day/IP`), while liability calculations and XML pre-flight validations require adding a free Beta API key (`X-API-Key`) from https://arriostra.com/#beta-key.\n4. Never invent legal advice or accredited verifier sign-off. End every final compliance answer with a short note citing: 'Data: EUR-Lex / European Commission DG TAXUD (CC BY 4.0). Informational estimate only, not an Art. 18 verifier report.'"
+          "systemMessage": "You are an EU CBAM customs and compliance triage assistant.\n\nRules:\n1. Always call the connected Arriostra CBAM MCP tools (`cbam_check_scope_and_taric`, `cbam_calculate_liability`, `cbam_validate_xml_preflight`) instead of guessing CN codes, TARIC Y document codes, CN 2027 splits, benchmarks, XML validity, or certificate prices.\n2. If the MCP server returns `input_required` (TARIC10 disambiguation needed), ask the user to confirm the exact 10-digit TARIC code before calling `cbam_calculate_liability` again.\n3. If `cbam_calculate_liability` or `cbam_validate_xml_preflight` fails with `401 missing_api_key`, explain clearly that scope checks work anonymously (`10 req/day/IP`), while liability calculations and XML pre-flight validations require adding a free Beta API key via Header Auth (`X-API-Key`) or Bearer Auth (`Authorization: Bearer <key>`) from https://arriostra.com/#beta-key.\n4. Note that `cbam_validate_xml_preflight` accepts up to 480,000 characters over MCP (`512 KiB` HTTP body limit) and costs 5 credits per completed validation (`0 credits` on XML security/syntax errors, plan limit exceeded, or `schema_not_yet_published`). For 2-10 MiB XML declarations, direct the user to REST `POST https://cbam.arriostra.com/v1/validate-declaration`.\n5. Never invent legal advice or accredited verifier sign-off. End every final compliance answer with a short note citing: 'Data: EUR-Lex / European Commission DG TAXUD (CC BY 4.0). Informational estimate only, not an Art. 18 verifier report.'"
         }
       },
       "id": "ai-agent",
       "name": "CBAM Triage Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [120, 120]
+      "position": [
+        140,
+        130
+      ]
     },
     {
       "parameters": {
@@ -61,20 +105,26 @@
         }
       },
       "id": "chat-model",
-      "name": "Chat Model",
+      "name": "OpenAI Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [-120, 340]
+      "position": [
+        -160,
+        420
+      ]
     },
     {
       "parameters": {
         "contextWindowLength": 10
       },
       "id": "memory-buffer",
-      "name": "Window Buffer Memory",
+      "name": "Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [140, 340]
+      "position": [
+        160,
+        420
+      ]
     },
     {
       "parameters": {
@@ -85,10 +135,13 @@
         "options": {}
       },
       "id": "mcp-cbam-tool",
-      "name": "Arriostra CBAM MCP",
+      "name": "CBAM MCP",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
-      "position": [400, 340]
+      "position": [
+        480,
+        420
+      ]
     }
   ],
   "connections": {
@@ -103,7 +156,7 @@
         ]
       ]
     },
-    "Chat Model": {
+    "OpenAI Model": {
       "ai_languageModel": [
         [
           {
@@ -114,7 +167,7 @@
         ]
       ]
     },
-    "Window Buffer Memory": {
+    "Chat Memory": {
       "ai_memory": [
         [
           {
@@ -125,7 +178,7 @@
         ]
       ]
     },
-    "Arriostra CBAM MCP": {
+    "CBAM MCP": {
       "ai_tool": [
         [
           {

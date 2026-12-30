@@ -3,48 +3,99 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## EU CBAM Annex I Scope & CN 2027 Checker\n**Zero API key required** (up to 10 req/day/IP anonymous; 50 req/day with a free Beta API key from https://arriostra.com/#beta-key).\n\n### Quick Start\n1. Edit the **Settings (Sample Shipments)** node with your own CN8/TARIC10 codes, origin countries, YTD tonnes, and shipment net mass.\n2. Click **Test workflow**.\n3. Connect the **Format Alert** output to Telegram, Slack, Email, or Google Sheets.\n4. To scale past `10 req/day/IP` (up to `50 req/day`), enable **Header Auth** (`X-API-Key`) on **Check CBAM Scope & CN 2027**. Built-in batching (1 req / 3.1 s) keeps requests under the `20 req/min` Beta rate limit.\n\n**CN 2027 tip:** Codes like `73089059` flag `split_in_cn_2027` (`73089053` / `73089058`), and fertilisers like `28141000` flag `supplementary_unit_kg_n_added_2027`.",
-        "height": 360,
-        "width": 500,
-        "color": 4
+        "content": "## EU CBAM Annex I Scope & CN 2027 Checker\n\n### How it works\nThis workflow checks a list of EU import lines against the **Arriostra EU CBAM Definitive Regime API** (`GET /v1/scope/{code}`) with **zero API key required** (`10 req/day/IP` anonymous; `50 req/day` at `0 credits` with a free Public Beta key). It evaluates Annex I scope, **IR (EU) 2026/2163 CN 2027** splits (`73089059 -> 73089053 / 73089058`), mandatory **`kg N`** fertiliser units (e.g. `28141000`), 50 t *de minimis* cliff triggers (`Y137 -> Y128`), TARIC10 disambiguation requirements, and electricity/hydrogen exclusions. Blank optional fields are omitted automatically to prevent `400` validation errors, and built-in batching (`1 req / 3.1 s`) stays under the `20 req/min` Beta rate limit.\n\n### Setup\n1. Open **Settings (Sample Shipments)** and enter your CN8/TARIC10 codes, ISO-2 origin country, YTD tonnes, shipment net mass, and `import_year`.\n2. Click **Execute workflow** to run the sample check.\n3. Connect **Format Alert (Connect Telegram/Slack)** to Telegram, Slack, or Email.\n\n### Customization\n- Replace **Settings (Sample Shipments)** with **Google Sheets**, **Webhook**, or an ERP node (the HTTP URL is decoupled from Settings).\n- To scale past `10 req/day/IP` (up to `50 req/day`), enable **Header Auth** (`X-API-Key`) or **Bearer Auth** on **Check CBAM Scope & CN 2027** using a free key from **https://arriostra.com/#beta-key**.",
+        "height": 480,
+        "width": 680,
+        "color": 1
       },
-      "id": "sticky-quickstart",
-      "name": "Sticky Note — Quick Start",
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-240, -240]
+      "position": [
+        -260,
+        -480
+      ]
     },
     {
       "parameters": {
         "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956).\n- **Privacy:** Zero PII required. Do not pass personal data in payloads.",
-        "height": 260,
-        "width": 500,
-        "color": 6
+        "height": 240,
+        "width": 560,
+        "color": 7
       },
       "id": "sticky-legal",
       "name": "Sticky Note — Legal",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [300, -240]
+      "position": [
+        460,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Input & Split\nEdit sample rows or drop in Google Sheets / Webhook.",
+        "height": 330,
+        "width": 720,
+        "color": 7
+      },
+      "id": "sticky-section-input",
+      "name": "Sticky Note — 1. Input & Split",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Scope Lookup\nRate-limited `GET /v1/scope/{code}` (no key needed).",
+        "height": 330,
+        "width": 280,
+        "color": 7
+      },
+      "id": "sticky-section-lookup",
+      "name": "Sticky Note — 2. Scope Lookup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Compliance Routing & Errors\nRoutes CN 2027, 50 t cliff, TARIC10, and excluded sectors; parses RFC 9457 errors.",
+        "height": 540,
+        "width": 660,
+        "color": 7
+      },
+      "id": "sticky-section-routing",
+      "name": "Sticky Note — 3. Compliance Routing & Errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        20
+      ]
     },
     {
       "parameters": {},
       "id": "manual-trigger",
-      "name": "When clicking 'Test workflow'",
+      "name": "When clicking 'Execute workflow'",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [-220, 220]
+      "position": [
+        -200,
+        220
+      ]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
-            {
-              "id": "api-base-url",
-              "name": "api_base_url",
-              "value": "https://cbam.arriostra.com",
-              "type": "string"
-            },
             {
               "id": "shipments",
               "name": "shipments",
@@ -59,7 +110,10 @@
       "name": "Settings (Sample Shipments)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [20, 220]
+      "position": [
+        40,
+        220
+      ]
     },
     {
       "parameters": {
@@ -67,35 +121,20 @@
         "options": {}
       },
       "id": "split-shipments",
-      "name": "Split Out",
+      "name": "Split Shipments",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
-      "position": [260, 220]
+      "position": [
+        280,
+        220
+      ]
     },
     {
       "parameters": {
-        "url": "={{ $('Settings (Sample Shipments)').first().json.api_base_url }}/v1/scope/{{ $json.cn_code }}",
+        "url": "={{ ($json.api_base_url || 'https://cbam.arriostra.com') + '/v1/scope/' + encodeURIComponent(String($json.cn_code ?? '').trim()) }}",
         "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "origin_country_iso2",
-              "value": "={{ $json.origin_country_iso2 }}"
-            },
-            {
-              "name": "ytd_net_mass_t",
-              "value": "={{ $json.ytd_net_mass_t }}"
-            },
-            {
-              "name": "net_mass_t",
-              "value": "={{ $json.net_mass_t }}"
-            },
-            {
-              "name": "import_year",
-              "value": "={{ $json.import_year }}"
-            }
-          ]
-        },
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify(Object.fromEntries(Object.entries({ origin_country_iso2: $json.origin_country_iso2, ytd_net_mass_t: $json.ytd_net_mass_t, net_mass_t: $json.net_mass_t, import_year: $json.import_year }).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ''))) }}",
         "options": {
           "batching": {
             "batch": {
@@ -110,7 +149,10 @@
       "name": "Check CBAM Scope & CN 2027",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [500, 220],
+      "position": [
+        580,
+        220
+      ],
       "onError": "continueErrorOutput"
     },
     {
@@ -142,8 +184,35 @@
               }
             },
             {
+              "id": "cond-prefix-changes",
+              "leftValue": "={{ $json.data.cn_2027_migration_status }}",
+              "rightValue": "contains_cn_2027_changes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
               "id": "cond-cliff",
               "leftValue": "={{ $json.data.de_minimis_50t?.retroactive_full_year_triggered === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-taric10",
+              "leftValue": "={{ $json.data.taric10_disambiguation_required === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-no-de-minimis",
+              "leftValue": "={{ $json.data.in_scope === true && $json.data.de_minimis_50t?.eligible_sector === false }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -159,7 +228,10 @@
       "name": "Needs Action?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [740, 220]
+      "position": [
+        880,
+        180
+      ]
     },
     {
       "parameters": {
@@ -168,7 +240,7 @@
             {
               "id": "fmt-cn",
               "name": "cn_code",
-              "value": "={{ $json.data.cn8_code }}",
+              "value": "={{ $json.data.cn8_code ?? $json.data.normalized_code }}",
               "type": "string"
             },
             {
@@ -184,9 +256,15 @@
               "type": "string"
             },
             {
+              "id": "fmt-taric10-req",
+              "name": "taric10_disambiguation_required",
+              "value": "={{ $json.data.taric10_disambiguation_required === true }}",
+              "type": "boolean"
+            },
+            {
               "id": "fmt-message",
               "name": "alert_message",
-              "value": "={{ `[CBAM ACTION] CN ${$json.data.cn8_code} (${$json.data.sector ?? 'out_of_scope'}) | TARIC: ${$json.data.de_minimis_50t?.recommended_taric_document_code ?? 'N/A'} | Cliff triggered: ${$json.data.de_minimis_50t?.retroactive_full_year_triggered ?? false} | CN 2027: ${$json.data.cn_2027_migration_status} — ${$json.data.cn_2027_migration_note}` }}",
+              "value": "={{ `[CBAM ACTION] CN ${$json.data.cn8_code ?? $json.data.normalized_code} (${$json.data.sector ?? 'out_of_scope'}) | TARIC: ${$json.data.de_minimis_50t?.recommended_taric_document_code ?? 'N/A'} | Cliff triggered: ${$json.data.de_minimis_50t?.retroactive_full_year_triggered ?? false} | TARIC10 required: ${$json.data.taric10_disambiguation_required ?? false} | CN 2027: ${$json.data.cn_2027_migration_status} — ${$json.data.cn_2027_migration_note}` }}",
               "type": "string"
             },
             {
@@ -203,7 +281,10 @@
       "name": "Format Alert (Connect Telegram/Slack)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1000, 120]
+      "position": [
+        1200,
+        100
+      ]
     },
     {
       "parameters": {},
@@ -211,49 +292,27 @@
       "name": "No Action Needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [1000, 320]
+      "position": [
+        1200,
+        260
+      ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "err-status",
-              "name": "status",
-              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? $json.status ?? 'unknown' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-code",
-              "name": "error_code",
-              "value": "={{ $json.error?.context?.data?.error ?? $json.error?.error ?? 'api_error' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-detail",
-              "name": "detail",
-              "value": "={{ $json.error?.context?.data?.detail ?? $json.error?.description ?? $json.error?.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-betakey",
-              "name": "beta_key_url",
-              "value": "={{ $json.error?.context?.data?.beta_key_url ?? 'https://arriostra.com/#beta-key' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "const parseProblem = (raw) => {\n  if (raw && typeof raw === 'object') return raw;\n  if (typeof raw === 'string') {\n    try { return JSON.parse(raw); } catch { /* ignore */ }\n    const match = raw.match(/\\{[\\s\\S]*\\}/);\n    if (match) {\n      try { return JSON.parse(match[0]); } catch { /* ignore */ }\n    }\n  }\n  return null;\n};\n\nreturn $input.all().map(({ json: item }) => {\n  const err = item.error ?? {};\n  const problem = parseProblem(err.context?.data) ?? parseProblem(err.message);\n  const statusRaw = problem?.status ?? err.httpCode ?? err.status ?? item.status ?? null;\n  const status = statusRaw !== null && statusRaw !== undefined ? String(statusRaw) : 'unknown';\n  const isAuthOrRateLimit = status === '401' || status === '429';\n\n  return {\n    json: {\n      status,\n      error_code: problem?.error ?? err.error ?? 'api_error',\n      detail: problem?.detail ?? err.description ?? err.message ?? 'See node output for RFC 9457 ProblemDetail.',\n      retry_after_seconds: problem?.retry_after_seconds ?? null,\n      beta_key_url: problem?.beta_key_url ?? (isAuthOrRateLimit ? 'https://arriostra.com/#beta-key' : null),\n    }\n  };\n});"
       },
-      "id": "handle-scope-error",
-      "name": "Handle Rate Limit / Error",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [740, 400]
+      "id": "parse-scope-error",
+      "name": "Parse RFC 9457 Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        400
+      ]
     }
   ],
   "connections": {
-    "When clicking 'Test workflow'": {
+    "When clicking 'Execute workflow'": {
       "main": [
         [
           {
@@ -268,14 +327,14 @@
       "main": [
         [
           {
-            "node": "Split Out",
+            "node": "Split Shipments",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split Out": {
+    "Split Shipments": {
       "main": [
         [
           {
@@ -297,7 +356,7 @@
         ],
         [
           {
-            "node": "Handle Rate Limit / Error",
+            "node": "Parse RFC 9457 Error",
             "type": "main",
             "index": 0
           }

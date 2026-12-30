@@ -3,37 +3,94 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## EU CBAM Batch Liability Ledger\nCalculates certificates to surrender, EUR cost, isolated mark-up penalty, and 50t *de minimis* cliff exposure atomically via `POST /v1/calculate/batch` (1 credit per line; 0 credits if any line fails).\n\n### Setup (2 min)\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** → create a **Header Auth** credential:\n   - **Name:** `X-API-Key`\n   - **Value:** `<your_arr_beta_key>`\n3. Edit **Settings (Import Ledger)** with your own shipment lines (or swap in a Google Sheets node).\n4. Click **Test workflow** and connect **Format Cliff Alert (Connect Slack/Email)** to Slack, Email, or Telegram.",
-        "height": 400,
-        "width": 520,
-        "color": 4
+        "content": "## EU CBAM Batch Liability Ledger & 50t Cliff Alert\n\n### How it works\nTransforms an import ledger into an atomic **`POST /v1/calculate/batch`** request (`1 credit` per line; **`0 credits` billed if any line fails**). Computes statutory portfolio-level CBAM certificates (`total_certificates_from_unrounded_sum`), EUR cost, isolated **IR (EU) 2026/1740** default mark-up penalty, and per-year cumulative 50 t *de minimis* exposure. Routes shipments at or above your warning threshold to an alert branch and decodes **RFC 9457 ProblemDetail** errors (including `line_index`).\n\n### Setup\n1. Get a free Public Beta API key (`100 credits/mo`, up to `25` lines/batch; `500` on higher plans) at **https://arriostra.com/#beta-key**.\n2. Open **Calculate CBAM Batch** and create a **Header Auth** credential (`Name: X-API-Key`, `Value: <your_arr_beta_key>`), or use **Bearer Auth**.\n3. Edit **Settings (Import Ledger)** with your lines, `import_period`, and `prior_ytd_net_mass_t`.\n4. Click **Execute workflow** and connect **Format Cliff Alert (Connect Slack/Email)** to Slack, Email, or Telegram.\n\n### Customization\n- Swap **Settings (Import Ledger)** directly for **Google Sheets** — **Build Batch Request** accepts both wrapped `lines[]` and individual row items.\n- Include optional `v0.2.0` fields per line when needed: `actual_see_tco2e_per_t`, `production_route`, `precursors[]`, `carbon_price_paid_eur_per_tco2e` or `carbon_price_paid_local_per_tco2e` + `carbon_price_currency` (+ `carbon_price_reporting_year`), or electricity `quantity_mwh` + `electricity_emission_factor_tco2e_per_mwh`.",
+        "height": 580,
+        "width": 700,
+        "color": 1
       },
-      "id": "sticky-setup",
-      "name": "Sticky Note — Setup",
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-240, -280]
+      "position": [
+        -260,
+        -580
+      ]
     },
     {
       "parameters": {
         "content": "## Attribution & Legal Disclaimer\n- **Data (CC BY 4.0):** © European Union, EUR-Lex / European Commission DG TAXUD. Official Journal prevails. Independent service, not affiliated with or endorsed by the European Commission or DG TAXUD.\n- **Non-binding:** Informational arithmetic estimates only. Not an accredited verifier report (Art. 18 Reg (EU) 2023/956).\n- **Privacy:** Zero PII required; never commit API keys in exported workflow JSON.",
-        "height": 260,
-        "width": 520,
-        "color": 6
+        "height": 240,
+        "width": 560,
+        "color": 7
       },
       "id": "sticky-legal",
       "name": "Sticky Note — Legal",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [320, -280]
+      "position": [
+        480,
+        -580
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Input & Batch Builder\nAccepts `lines[]` or Google Sheets rows; forwards `v0.2.0` optional fields.",
+        "height": 330,
+        "width": 760,
+        "color": 7
+      },
+      "id": "sticky-section-input",
+      "name": "Sticky Note — 1. Input & Batch Builder",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. CBAM Batch API\nAtomic `POST /v1/calculate/batch` (Header Auth `X-API-Key`).",
+        "height": 330,
+        "width": 280,
+        "color": 7
+      },
+      "id": "sticky-section-api",
+      "name": "Sticky Note — 2. CBAM Batch API",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Summary, 50t Alert & Errors\nPortfolio-level rounding, per-year 50 t tracking, and RFC 9457 error parsing.",
+        "height": 560,
+        "width": 820,
+        "color": 7
+      },
+      "id": "sticky-section-summary",
+      "name": "Sticky Note — 3. Summary, 50t Alert & Errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        860,
+        0
+      ]
     },
     {
       "parameters": {},
       "id": "manual-trigger",
-      "name": "When clicking 'Test workflow'",
+      "name": "When clicking 'Execute workflow'",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [-220, 220]
+      "position": [
+        -200,
+        220
+      ]
     },
     {
       "parameters": {
@@ -71,17 +128,23 @@
       "name": "Settings (Import Ledger)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [20, 220]
+      "position": [
+        40,
+        220
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const input = $input.first().json;\nconst lines = Array.isArray(input.lines) ? input.lines : [];\n\nif (lines.length === 0) {\n  throw new Error('Provide at least 1 import line in Settings (Import Ledger).');\n}\nif (lines.length > 25) {\n  throw new Error(`Public Beta allows up to 25 lines per batch (received ${lines.length}). Split your ledger or join https://arriostra.com/waitlist.`);\n}\n\nconst period = String(input.import_period || '2026-Q3');\nconst year = period.slice(0, 4);\nconst priorYtd = String(input.prior_ytd_net_mass_t ?? '0');\n\nconst payload = {\n  aggregate_de_minimis_by_year: true,\n  prior_ytd_net_mass_t_by_year: {\n    [year]: priorYtd\n  },\n  lines: lines.map((line) => ({\n    cn_code: String(line.cn_code),\n    origin_country_iso2: String(line.origin_country_iso2).toUpperCase(),\n    net_mass_t: String(line.net_mass_t),\n    import_period: line.import_period ? String(line.import_period) : period,\n    method: line.method || 'default_values'\n  }))\n};\n\nreturn [{ json: { payload, prior_ytd_mass_t: Number(priorYtd), warning_tonnes: Number(input.de_minimis_warning_tonnes ?? 40) } }];"
+        "jsCode": "const allItems = $input.all().map((i) => i.json).filter(Boolean);\nconst first = allItems[0] ?? {};\n\nconst isWrapped = Array.isArray(first.lines);\nconst rawLines = isWrapped\n  ? first.lines\n  : allItems.filter((row) => row && row.cn_code !== undefined && String(row.cn_code).trim() !== '');\n\nif (rawLines.length === 0) {\n  throw new Error('Provide at least 1 import line in Settings (Import Ledger) or connect Google Sheets rows with cn_code.');\n}\nif (rawLines.length > 25) {\n  throw new Error(`Public Beta allows up to 25 lines per batch (received ${rawLines.length}). Split your ledger or join https://arriostra.com/waitlist.`);\n}\n\nconst hasValue = (v) => v !== undefined && v !== null && String(v).trim() !== '';\nconst defaultPeriod = String(first.import_period || '2026-Q3').trim();\nconst defaultYear = defaultPeriod.slice(0, 4);\nconst warningTonnes = Number(first.de_minimis_warning_tonnes ?? 40);\n\nlet priorByYear;\nif (first.prior_ytd_net_mass_t_by_year && typeof first.prior_ytd_net_mass_t_by_year === 'object') {\n  priorByYear = Object.fromEntries(\n    Object.entries(first.prior_ytd_net_mass_t_by_year)\n      .filter(([, v]) => hasValue(v))\n      .map(([k, v]) => [String(k).trim(), String(v).trim()])\n  );\n} else if (hasValue(first.prior_ytd_net_mass_t)) {\n  priorByYear = { [defaultYear]: String(first.prior_ytd_net_mass_t).trim() };\n}\n\nconst lines = rawLines.map((line) => {\n  const out = {\n    cn_code: String(line.cn_code).trim(),\n    origin_country_iso2: String(line.origin_country_iso2).trim().toUpperCase(),\n    import_period: hasValue(line.import_period) ? String(line.import_period).trim() : defaultPeriod,\n    method: hasValue(line.method) ? String(line.method).trim() : 'default_values',\n  };\n\n  const strFields = [\n    'net_mass_t',\n    'quantity_mwh',\n    'electricity_emission_factor_tco2e_per_mwh',\n    'ytd_net_mass_t',\n    'actual_see_tco2e_per_t',\n    'production_route',\n    'carbon_price_paid_eur_per_tco2e',\n    'carbon_price_paid_local_per_tco2e',\n    'override_certificate_price_eur',\n    'special_exemption',\n  ];\n  for (const field of strFields) {\n    if (hasValue(line[field])) out[field] = String(line[field]).trim();\n  }\n  if (hasValue(line.carbon_price_currency)) {\n    out.carbon_price_currency = String(line.carbon_price_currency).trim().toUpperCase();\n  }\n  if (hasValue(line.carbon_price_reporting_year)) {\n    out.carbon_price_reporting_year = Number(line.carbon_price_reporting_year);\n  }\n  if (typeof line.pending_declarant_auth_2026 === 'boolean') {\n    out.pending_declarant_auth_2026 = line.pending_declarant_auth_2026;\n  }\n  if (Array.isArray(line.precursors) && line.precursors.length > 0) {\n    out.precursors = line.precursors;\n  }\n  return out;\n});\n\nconst payload = {\n  aggregate_de_minimis_by_year: true,\n  ...(priorByYear && Object.keys(priorByYear).length > 0 ? { prior_ytd_net_mass_t_by_year: priorByYear } : {}),\n  lines,\n};\n\nreturn [{ json: { payload, warning_tonnes: warningTonnes } }];"
       },
       "id": "code-build-batch",
       "name": "Build Batch Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [260, 220]
+      "position": [
+        300,
+        220
+      ]
     },
     {
       "parameters": {
@@ -100,56 +163,24 @@
       "name": "Calculate CBAM Batch",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [500, 220],
+      "position": [
+        620,
+        220
+      ],
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "const resp = $input.first().json;\nconst reqMeta = $('Build Batch Request').first().json;\nconst warningThreshold = Number(reqMeta.warning_tonnes ?? 40);\nconst priorYtdMass = Number(reqMeta.prior_ytd_mass_t ?? 0);\nconst summary = resp.summary ?? {};\nconst batchEligibleMass = Number(summary.de_minimis_eligible_mass_t ?? 0);\nconst cumulativeYtdMass = Number((priorYtdMass + batchEligibleMass).toFixed(6));\nconst cliffTriggered = Array.isArray(resp.lines) && resp.lines.some((l) => l.scope_and_customs?.de_minimis_50t?.retroactive_full_year_triggered === true);\nconst approachingCliff = cliffTriggered || cumulativeYtdMass >= warningThreshold;\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_quantity_mwh: summary.total_quantity_mwh ?? '0',\n    total_certificates_sum: summary.total_certificates_to_surrender ?? null,\n    total_estimated_cost_eur: summary.total_estimated_cost_eur ?? '0.00',\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    batch_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    prior_ytd_mass_t: String(priorYtdMass),\n    cumulative_ytd_mass_t: String(cumulativeYtdMass),\n    cliff_triggered: cliffTriggered,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${summary.total_certificates_to_surrender ?? 'N/A'} certs | ${summary.total_estimated_cost_eur ?? '0.00'} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | YTD eligible mass: ${cumulativeYtdMass} t (prior ${priorYtdMass} + batch ${batchEligibleMass}) | Cliff triggered: ${cliffTriggered} | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
+        "jsCode": "const resp = $input.first().json;\nconst reqMeta = $('Build Batch Request').first().json;\nconst warningThreshold = Number(reqMeta.warning_tonnes ?? 40);\nconst summary = resp.summary ?? {};\nconst responseLines = Array.isArray(resp.lines) ? resp.lines : [];\n\nconst cumulativeYtdByYear = {};\nlet cliffTriggered = false;\nfor (const line of responseLines) {\n  const dm = line.scope_and_customs?.de_minimis_50t;\n  if (dm?.retroactive_full_year_triggered === true) {\n    cliffTriggered = true;\n  }\n  if (dm?.eligible_sector === true && dm.cumulative_ytd_mass_t !== null && dm.cumulative_ytd_mass_t !== undefined) {\n    const yr = String(line.certificates_and_financials?.compliance_calendar?.import_year ?? 'unknown');\n    const mass = Number(dm.cumulative_ytd_mass_t);\n    if (Number.isFinite(mass)) {\n      cumulativeYtdByYear[yr] = Math.max(cumulativeYtdByYear[yr] ?? 0, mass);\n    }\n  }\n}\n\nconst yearValues = Object.values(cumulativeYtdByYear);\nconst maxCumulativeYtdMass = yearValues.length > 0 ? Number(Math.max(...yearValues).toFixed(6)) : 0;\nconst approachingCliff = cliffTriggered || maxCumulativeYtdMass >= warningThreshold;\n\nconst totalCertsSum = summary.total_certificates_to_surrender ?? null;\nconst totalCertsPortfolio = summary.total_certificates_from_unrounded_sum ?? totalCertsSum;\nconst totalCostEur = summary.total_estimated_cost_eur ?? '0.00';\nconst totalCostPortfolioEur = summary.total_estimated_cost_from_unrounded_sum_eur ?? totalCostEur;\nconst yearSummary = Object.entries(cumulativeYtdByYear).map(([yr, m]) => `${yr}: ${m} t`).join(', ') || '0 t';\n\nreturn [{\n  json: {\n    line_count: summary.line_count ?? 0,\n    total_quantity_mwh: summary.total_quantity_mwh ?? '0',\n    total_certificates_sum: totalCertsSum,\n    total_certificates_portfolio: totalCertsPortfolio,\n    total_estimated_cost_eur: totalCostEur,\n    total_estimated_cost_portfolio_eur: totalCostPortfolioEur,\n    total_isolated_markup_penalty_eur: summary.total_isolated_markup_penalty_eur ?? '0.00',\n    batch_eligible_mass_t: summary.de_minimis_eligible_mass_t ?? null,\n    cumulative_ytd_mass_by_year: cumulativeYtdByYear,\n    max_cumulative_ytd_mass_t: String(maxCumulativeYtdMass),\n    cliff_triggered: cliffTriggered,\n    approaching_50t_cliff: approachingCliff,\n    dataset_version: resp.meta?.dataset_version ?? null,\n    summary_message: `CBAM Batch (${summary.line_count ?? 0} lines): ${totalCertsPortfolio ?? 'N/A'} certs (portfolio) | ${totalCostPortfolioEur} EUR (markup penalty: ${summary.total_isolated_markup_penalty_eur ?? '0.00'} EUR) | YTD eligible mass: ${yearSummary} | Cliff triggered: ${cliffTriggered} | Approaching 50t cliff: ${approachingCliff}`\n  }\n}];"
       },
       "id": "code-summarize",
       "name": "Summarize Liability & 50t Warning",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [760, 120]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "err-status",
-              "name": "status",
-              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? $json.status ?? 'unknown' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-code",
-              "name": "error_code",
-              "value": "={{ $json.error?.context?.data?.error ?? $json.error?.error ?? 'api_error' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-detail",
-              "name": "detail",
-              "value": "={{ $json.error?.context?.data?.detail ?? $json.error?.description ?? $json.error?.message ?? 'See node output for RFC 9457 ProblemDetail.' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-waitlist",
-              "name": "waitlist_pro_url",
-              "value": "={{ $json.error?.context?.data?.waitlist_pro_url ?? 'https://arriostra.com/waitlist' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "handle-error",
-      "name": "Handle API Error (RFC 9457)",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [760, 320]
+      "position": [
+        920,
+        160
+      ]
     },
     {
       "parameters": {
@@ -179,7 +210,10 @@
       "name": "Approaching 50t Cliff?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1000, 120]
+      "position": [
+        1180,
+        160
+      ]
     },
     {
       "parameters": {
@@ -193,14 +227,14 @@
             },
             {
               "id": "cliff-certs",
-              "name": "total_certificates_sum",
-              "value": "={{ $json.total_certificates_sum }}",
+              "name": "total_certificates_portfolio",
+              "value": "={{ $json.total_certificates_portfolio }}",
               "type": "number"
             },
             {
               "id": "cliff-cost",
-              "name": "total_estimated_cost_eur",
-              "value": "={{ $json.total_estimated_cost_eur }}",
+              "name": "total_estimated_cost_portfolio_eur",
+              "value": "={{ $json.total_estimated_cost_portfolio_eur }}",
               "type": "string"
             },
             {
@@ -211,8 +245,8 @@
             },
             {
               "id": "cliff-ytd",
-              "name": "cumulative_ytd_mass_t",
-              "value": "={{ $json.cumulative_ytd_mass_t }}",
+              "name": "max_cumulative_ytd_mass_t",
+              "value": "={{ $json.max_cumulative_ytd_mass_t }}",
               "type": "string"
             },
             {
@@ -235,7 +269,10 @@
       "name": "Format Cliff Alert (Connect Slack/Email)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1260, 20]
+      "position": [
+        1460,
+        80
+      ]
     },
     {
       "parameters": {},
@@ -243,11 +280,27 @@
       "name": "Below Warning Threshold",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [1260, 220]
+      "position": [
+        1460,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const parseProblem = (raw) => {\n  if (raw && typeof raw === 'object') return raw;\n  if (typeof raw === 'string') {\n    try { return JSON.parse(raw); } catch { /* ignore */ }\n    const match = raw.match(/\\{[\\s\\S]*\\}/);\n    if (match) {\n      try { return JSON.parse(match[0]); } catch { /* ignore */ }\n    }\n  }\n  return null;\n};\n\nreturn $input.all().map(({ json: item }) => {\n  const err = item.error ?? {};\n  const problem = parseProblem(err.context?.data) ?? parseProblem(err.message);\n  const statusRaw = problem?.status ?? err.httpCode ?? err.status ?? item.status ?? null;\n  const status = statusRaw !== null && statusRaw !== undefined ? String(statusRaw) : 'unknown';\n\n  return {\n    json: {\n      status,\n      error_code: problem?.error ?? err.error ?? 'api_error',\n      detail: problem?.detail ?? err.description ?? err.message ?? 'See node output for RFC 9457 ProblemDetail.',\n      line_index: problem?.line_index ?? null,\n      retry_after_seconds: problem?.retry_after_seconds ?? null,\n      beta_key_url: problem?.beta_key_url ?? (status === '401' ? 'https://arriostra.com/#beta-key' : null),\n      waitlist_pro_url: problem?.waitlist_pro_url ?? (status === '429' ? 'https://arriostra.com/waitlist' : null),\n    }\n  };\n});"
+      },
+      "id": "parse-batch-error",
+      "name": "Parse RFC 9457 Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        380
+      ]
     }
   ],
   "connections": {
-    "When clicking 'Test workflow'": {
+    "When clicking 'Execute workflow'": {
       "main": [
         [
           {
@@ -291,7 +344,7 @@
         ],
         [
           {
-            "node": "Handle API Error (RFC 9457)",
+            "node": "Parse RFC 9457 Error",
             "type": "main",
             "index": 0
           }
