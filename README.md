@@ -4,7 +4,7 @@ Version: `v0.2.0` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
-- **Hosted in the EU (Belgium):** zero data retention, 100% stateless in-memory arithmetic.
+- **Hosted in the EU:** zero data retention, 100% stateless in-memory arithmetic.
 - **Exact `Decimal` engine:** backed by official **European Commission DG TAXUD** datasets (`10,910` official numeric default value rows across `121` countries plus `OTHER`, `1,804` SEFA benchmark rows, deterministic SHA-256 `dataset_version` in every response).
 - **Zero PII required:** pass only CN8/TARIC10 codes, ISO-2 origin country, net mass, and import period.
 
@@ -176,7 +176,7 @@ Need higher quotas, larger batches, or higher XML payload limits (up to `10 MiB`
 | :---: | :--- | :--- |
 | `400` | `invalid_input` / `xml_security_violation` / `xml_syntax_error` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, schema validation failure, anti-XXE/anti-DoS XML rejection, or malformed XML syntax. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
-| `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, invalid or non-HTTP(S) `Origin` header on `/mcp`, or direct origin access bypassing Cloudflare. |
+| `403` | `insufficient_permissions` / `forbidden_origin` | Valid API key missing module access, or invalid / non-HTTP(S) `Origin` header on `/mcp`. |
 | `404` | `not_found` | Unknown route path. |
 | `405` | `method_not_allowed` | Unsupported HTTP method for route. |
 | `413` | `payload_too_large` | Request body exceeds the `512 KiB` global limit (`2 MiB` default / up to `10 MiB` on `/v1/validate-declaration`, including chunked transfer encoding; credits refunded when rejected post-auth). |

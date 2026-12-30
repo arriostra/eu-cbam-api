@@ -184,7 +184,7 @@
             }
           },
           "403": {
-            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "description": "Insufficient API key permissions",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -355,7 +355,7 @@
             }
           },
           "403": {
-            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "description": "Insufficient API key permissions",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -557,7 +557,7 @@
             }
           },
           "403": {
-            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "description": "Insufficient API key permissions",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -660,7 +660,7 @@
           "Declaration Validation"
         ],
         "summary": "Pre-flight validate EU CBAM XML declaration (anti-XXE XSD + semantic rules)",
-        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit defaults to 2 MiB (configurable up to 10 MiB for Pro/Scale plans via\nXSD_MAX_BODY_BYTES and Unkey meta.max_xml_bytes; 512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts `settings.xsd_validate_credit_cost` (default 5 credits) on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 415 (bad media\n  type), or HTTP 501 (`schema_not_yet_published`).",
+        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit is 2 MiB in Public Beta/Starter (up to 10 MiB on higher plans;\n512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts 5 credits on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 415 (bad media\n  type), or HTTP 501 (`schema_not_yet_published`).",
         "operationId": "validateDeclaration",
         "parameters": [
           {
@@ -715,7 +715,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Validation completed (check data.valid, data.xsd_valid, and data.semantic_valid). Billed at 5 credits per XML (configurable via XSD_VALIDATE_CREDIT_COST).",
+            "description": "Validation completed (check data.valid, data.xsd_valid, and data.semantic_valid). Billed at 5 credits per XML.",
             "content": {
               "application/json": {
                 "schema": {
@@ -790,7 +790,7 @@
             }
           },
           "403": {
-            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "description": "Insufficient API key permissions",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -3669,7 +3669,7 @@
         "description": "Request payload for POST /v1/validate-declaration and MCP pre-flight tool.",
         "properties": {
           "xml": {
-            "description": "Raw EU CBAM XML declaration string (UTF-8; default per-route limit is 2 MiB in Public Beta/Starter, configurable up to 10 MiB for Pro/Scale plans via XSD_MAX_BODY_BYTES and Unkey meta.max_xml_bytes). Never logged or persisted (Zero Data Retention).",
+            "description": "Raw EU CBAM XML declaration string (UTF-8; default per-route limit is 2 MiB in Public Beta/Starter, up to 10 MiB on higher plans). Never logged or persisted (Zero Data Retention).",
             "maxLength": 10485760,
             "minLength": 1,
             "title": "Xml",
@@ -3770,7 +3770,6 @@
           "api_key_expired",
           "insufficient_permissions",
           "forbidden_origin",
-          "direct_origin_forbidden",
           "not_found",
           "method_not_allowed",
           "unsupported_media_type",
