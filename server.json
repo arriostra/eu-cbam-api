@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.arriostra/cbam",
   "title": "Arriostra EU CBAM",
-  "description": "EU CBAM scope, TARIC Y, SEFA benchmarks, liability calculator & anti-XXE XML/XSD validator.",
+  "description": "EU CBAM scope, TARIC Y, SEFA benchmarks, liability calculator & XML/XSD pre-flight validator.",
   "version": "0.2.0",
   "websiteUrl": "https://arriostra.com",
   "repository": {

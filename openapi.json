@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Arriostra EU CBAM Definitive Regime API",
-    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, IR (EU) 2026/2163 CN 2027 correlation, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks (incl. optional precursors[] Column A/B), Article 9 ECB annual FX conversion, CN 27160000 electricity MWh BYO, anti-XXE XML/XSD pre-flight validation (POST /v1/validate-declaration), and multi-year financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
+    "description": "Stateless, deterministic REST API + MCP Server (spec 2026-07-28) for EU CBAM scope checks, IR (EU) 2026/2163 CN 2027 correlation, 50t de minimis TARIC Y document codes, IR (EU) 2026/1740 default values & mark-ups, IR (EU) 2025/2620 SEFA benchmarks (incl. optional precursors[] Column A/B), Article 9 ECB annual FX conversion, CN 27160000 electricity MWh BYO, hardened XML/XSD pre-flight validation (POST /v1/validate-declaration), and multi-year financial exposure. Independent service; not affiliated with, endorsed by, or sponsored by the European Commission or DG TAXUD.",
     "contact": {
       "name": "Arriostra Support",
       "url": "https://arriostra.com/",
@@ -713,8 +713,8 @@
         "tags": [
           "Declaration Validation"
         ],
-        "summary": "Pre-flight validate EU CBAM XML declaration (anti-XXE XSD + semantic rules)",
-        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit is 2 MiB in Public Beta/Starter (up to 10 MiB on higher plans;\n512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts 5 credits on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 413 (payload\n  exceeds plan XML limit), HTTP 415 (bad media type), or HTTP 501\n  (`schema_not_yet_published`).",
+        "summary": "Pre-flight validate EU CBAM XML declaration (XSD + semantic rules)",
+        "description": "Validate an EU CBAM XML declaration against bundled official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit is 2 MiB in Public Beta/Starter (up to 10 MiB on higher plans;\n512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- XML Security: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts (no external network lookups).\n- Billing: deducts 5 credits on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 413 (payload\n  exceeds plan XML limit), HTTP 415 (bad media type), or HTTP 501\n  (`schema_not_yet_published`).",
         "operationId": "validateDeclaration",
         "parameters": [
           {
@@ -799,7 +799,7 @@
             }
           },
           "400": {
-            "description": "XML security violation (anti-XXE/DoS), syntax error, or bad JSON.",
+            "description": "XML security violation (disallowed DTD/ENTITY or structural limits), syntax error, or bad JSON.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"

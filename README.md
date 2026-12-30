@@ -26,7 +26,7 @@ Version: `v0.2.0` (Public Beta at `https://cbam.arriostra.com`). Request a free 
    - **Electricity (`27160000`, MWh):** supported with `quantity_mwh` and a user-supplied `electricity_emission_factor_tco2e_per_mwh` (SEFA = 0, 0% mark-up). Official IR (EU) 2025/2621 Annex III defaults are IEA `CC BY-NC-SA 4.0` (non-commercial) and are not redistributed; omitting the factor returns explicit RFC 9457 `422 electricity_mwh_not_supported`.
    - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarter-end holding exposure**.
 3. **`POST /v1/validate-declaration`** *(MCP: `cbam_validate_xml_preflight`)*
-   - Anti-XXE two-layer offline XML/XSD pre-flight validator with Layer 2 EU CBAM semantic checks (Annex I scope, CN 2027 correlation, EU-27/EEA exemptions incl. `EL -> GR`, units, EORI syntax, actual emissions installation checks).
+   - Hardened two-layer XML/XSD pre-flight validator with Layer 2 EU CBAM semantic checks (Annex I scope, CN 2027 correlation, EU-27/EEA exemptions incl. `EL -> GR`, units, EORI syntax, actual emissions installation checks).
    - Accepts `application/json` (`ValidateDeclarationRequest`) or raw UTF-8 XML (`application/xml`, `text/xml`) within a **2 MiB** default per-route limit (up to `10 MiB` on higher plans).
    - `transitional_qreport_v18_30` is active; `definitive_annual_v1` returns HTTP `501 schema_not_yet_published` pending DG TAXUD Q1 2027 publication. Billed at **5 credits/XML**; refunded automatically on `400`, `413`, `415`, and `501`. Zero Data Retention.
 4. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
@@ -133,7 +133,7 @@ Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/lis
 - `cbam_calculate_liability`: Calculate single-line EU CBAM definitive-regime embedded emissions, **IR (EU) 2026/1740** statutory mark-ups, **IR (EU) 2025/2620** SEFA free-allocation adjustment (including optional `precursors[]`), Art. 9 carbon price deduction (EUR or ECB FX converted local currency), electricity `27160000` MWh BYO emission factor, certificates to surrender, EUR cost, isolated mark-up penalty, and 2027-2028 financial exposure.
   - **Key parameters:** `cn_code`, `origin_country_iso2`, `net_mass_t` (or `quantity_mwh` + `electricity_emission_factor_tco2e_per_mwh` for `27160000`), `import_period` (required, e.g. `2026-Q3`), plus optional `ytd_net_mass_t`, `method` (`default_values` | `actual_emissions`), `actual_see_tco2e_per_t`, `production_route`, `precursors`, `carbon_price_paid_eur_per_tco2e`, `carbon_price_paid_local_per_tco2e`, `carbon_price_currency`, `override_certificate_price_eur`, `special_exemption`, `pending_declarant_auth_2026`.
   - **Cost:** `1 credit/call` (`0 credits` when returning MRTR `resultType: "input_required"` for TARIC10 disambiguation). For multi-line batches, use REST `POST /v1/calculate/batch`.
-- `cbam_validate_xml_preflight`: Pre-flight validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles with anti-XXE hardening and Layer 2 CBAM semantic rules. Zero Data Retention.
+- `cbam_validate_xml_preflight`: Pre-flight validate an EU CBAM XML declaration against bundled official DG TAXUD XSD profiles with hardened XML parsing (no external network lookups) and Layer 2 CBAM semantic rules. Zero Data Retention.
   - **Key parameters:** `xml` (required; max `480,000` chars within the global `512 KiB` MCP JSON-RPC HTTP body limit; use REST `POST /v1/validate-declaration` for `2-10 MiB` declarations), `schema_profile` (`transitional_qreport_v18_30` active; `definitive_annual_v1` pending Q1 2027), `apply_taxud_patches`, `run_semantic_checks`, `max_errors`.
   - **Cost:** `5 credits/call` (`0 credits` on XML security/syntax errors, plan limit exceeded, or `schema_not_yet_published`).
 
@@ -174,7 +174,7 @@ Need higher quotas, larger batches, or higher XML payload limits (up to `10 MiB`
 
 | HTTP Status | Error Code | Description |
 | :---: | :--- | :--- |
-| `400` | `invalid_input` / `xml_security_violation` / `xml_syntax_error` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, schema validation failure, anti-XXE/anti-DoS XML rejection, or malformed XML syntax. |
+| `400` | `invalid_input` / `xml_security_violation` / `xml_syntax_error` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, schema validation failure, XML security policy rejection (DTD/ENTITY or structural limits), or malformed XML syntax. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
 | `403` | `insufficient_permissions` / `forbidden_origin` | Valid API key missing module access, or invalid / non-HTTP(S) `Origin` header on `/mcp`. |
 | `404` | `not_found` | Unknown route path. |
