@@ -33,7 +33,7 @@ def _request_json(
     payload: dict[str, Any] | None = None,
     timeout: float = 15.0,
 ) -> tuple[int, dict[str, Any]]:
-    headers = {"Accept": "application/json", "User-Agent": "arriostra-cbam-cli/0.1.8"}
+    headers = {"Accept": "application/json", "User-Agent": "arriostra-cbam-cli/0.2.0"}
     if api_key:
         headers["X-API-Key"] = api_key
     data: bytes | None = None

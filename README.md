@@ -1,6 +1,6 @@
 # Arriostra: EU CBAM Definitive Regime API & MCP Server
 
-Version: `v0.1.8` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
+Version: `v0.2.0` (Public Beta at `https://cbam.arriostra.com`). Request a free Beta API key (`100 credits/month`) at [`https://arriostra.com/#beta-key`](https://arriostra.com/#beta-key).
 
 **Check Annex I scope, DUA TARIC Y document codes, and definitive CBAM certificate liability in one deterministic API call.** OpenAPI 3.1 contract, integration examples, and documentation for the **EU Carbon Border Adjustment Mechanism (CBAM) Definitive Regime API + Stateless MCP Server (`2026-07-28`)**.
 
@@ -10,7 +10,7 @@ Version: `v0.1.8` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 
 ---
 
-## What It Covers (v0.1: Definitive Period)
+## What It Covers (v0.2.0: Definitive Period + XSD Pre-Flight)
 
 1. **`GET /v1/scope/{code}`** *(MCP: `cbam_check_scope_and_taric`)*
    - 571 Annex I CN8 codes (576 with **IR (EU) 2026/1740** TARIC10 splits such as `2507008080`, `2523100010/90`, `2523900010/90`), including `27160000` (electrical energy, `quantity_unit: "MWh"`, excluded from the 50 t threshold).
@@ -20,12 +20,16 @@ Version: `v0.1.8` (Public Beta at `https://cbam.arriostra.com`). Request a free 
 2. **`POST /v1/calculate` & `POST /v1/calculate/batch`** *(MCP: `cbam_calculate_liability`)*
    - Single line (`POST /v1/calculate`) or atomic all-or-nothing batch (`POST /v1/calculate/batch`, billed at **1 credit per calculated line**, 0 credits billed if any line fails, up to 25 lines/batch in Public Beta, up to 500 on higher plans) in `default_values` or `actual_emissions` mode, covering 100% of the **572** non-electricity actionable Annex I codes plus new CN 2027 split codes (`73089053`/`73089058`).
    - Statutory mark-ups under **IR (EU) 2026/1740** (+10% in 2026, +20% in 2027, +30% in 2028+; +1% fertilisers) with automatic *Other countries and territories* fallback.
-   - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks.
-   - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`).
+   - Free-allocation adjustment (**SEFA**) under **IR (EU) 2025/2620** and **Decision (EU) 2026/1862** (`CSCF = 1.00`), using official period `(1)` (2026-2027) and period `(2)` (2028-2030) benchmarks, plus optional **`precursors[]`** Column A/B SEFA build-up for `actual_emissions`.
+   - Article 9 carbon price deduction (**IR (EU) 2026/2498**) in `actual_emissions` mode via `carbon_price_paid_eur_per_tco2e` (`EUR/tCO2e`) or local-currency **`carbon_price_paid_local_per_tco2e` + `carbon_price_currency`** converted with official **ECB annual average FX rates** (30 currencies), exposing `effective_secpp_eur_per_t_good` (`EUR/t good`) and FX audit metadata.
    - **De minimis `Y137` and exemptions:** returns `0` certificates / `"0.00"` EUR payable (`exempt_from_surrender: true`) and includes an explicit `if_threshold_exceeded_hypothetical` block for shipments under the 50 t cliff.
-   - **Electricity (`27160000`, MWh):** covered in `/v1/scope/27160000`; `/v1/calculate` returns explicit RFC 9457 `422 electricity_mwh_not_supported` (deferred to v0.2).
+   - **Electricity (`27160000`, MWh):** supported with `quantity_mwh` and a user-supplied `electricity_emission_factor_tco2e_per_mwh` (SEFA = 0, 0% mark-up). Official IR (EU) 2025/2621 Annex III defaults are IEA `CC BY-NC-SA 4.0` (non-commercial) and are not redistributed; omitting the factor returns explicit RFC 9457 `422 electricity_mwh_not_supported`.
    - Official DG TAXUD quarterly CBAM certificate prices (2026 Q1-Q3) plus optional `override_certificate_price_eur`, dynamic `compliance_calendar`, isolated mark-up penalty in EUR, and **2027-2028 financial and 50% quarter-end holding exposure**.
-3. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
+3. **`POST /v1/validate-declaration`** *(MCP: `cbam_validate_xml_preflight`)*
+   - Anti-XXE two-layer offline XML/XSD pre-flight validator with Layer 2 EU CBAM semantic checks (Annex I scope, CN 2027 correlation, EU-27/EEA exemptions incl. `EL -> GR`, units, EORI syntax, actual emissions installation checks).
+   - Accepts `application/json` (`ValidateDeclarationRequest`) or raw UTF-8 XML (`application/xml`, `text/xml`) within a **2 MiB** default per-route limit (up to `10 MiB` on higher plans).
+   - `transitional_qreport_v18_30` is active; `definitive_annual_v1` returns HTTP `501 schema_not_yet_published` pending DG TAXUD Q1 2027 publication. Billed at **5 credits/XML**; refunded automatically on `400`, `413`, `415`, and `501`. Zero Data Retention.
+4. **`POST /mcp`** *(Stateless Streamable HTTP, Spec `2026-07-28`)*
    - Public discovery (`server/discover`, `initialize`, `ping`, `tools/list`, `resources/list` with `cacheScope: "public"` and 24h `ttlMs`).
    - Resources: `cbam://prices/latest` and `cbam://changelog`.
    - **Multi-Round-Trip Request (`MRTR`, `resultType: "input_required"`)** when an AI agent passes an ambiguous non-exempt CN8 code requiring TARIC10 disambiguation (returned at `cost=0`, avoiding double-billing).
@@ -114,9 +118,12 @@ Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/lis
 - `cbam_check_scope_and_taric`: Check if a 4–10 digit CN/TARIC code is in EU CBAM Annex I scope, determine the emissions boundary (`direct_only` vs. `direct_and_indirect`), evaluate the 50-tonne cumulative *de minimis* cliff threshold (**Reg (EU) 2025/2083**), and return the exact EU customs SAD/DUA **TARIC Y** document code (`Y128`, `Y137`, `Y237`, `Y134`, `Y135`, `Y136`, `Y238`).
   - **Key parameters:** `code` (required), `origin_country_iso2`, `ytd_net_mass_t`, `net_mass_t`, `import_year` (`2026`–`2034`), `special_exemption`, `pending_declarant_auth_2026`.
   - **Cost:** `0 credits` (up to **10 req/day per IP** unauthenticated, or shares the **50 req/day** authenticated scope limit with a Beta API key).
-- `cbam_calculate_liability`: Calculate single-line EU CBAM definitive-regime embedded emissions, **IR (EU) 2026/1740** statutory mark-ups, **IR (EU) 2025/2620** SEFA free-allocation adjustment, certificates to surrender, EUR cost, isolated mark-up penalty, and 2027–2028 financial exposure.
-  - **Key parameters:** `cn_code`, `origin_country_iso2`, `net_mass_t`, `import_period` (required, e.g. `2026-Q3`), plus optional `ytd_net_mass_t`, `method` (`default_values` | `actual_emissions`), `actual_see_tco2e_per_t`, `production_route`, `carbon_price_paid_eur_per_tco2e`, `override_certificate_price_eur`, `special_exemption`, `pending_declarant_auth_2026`.
+- `cbam_calculate_liability`: Calculate single-line EU CBAM definitive-regime embedded emissions, **IR (EU) 2026/1740** statutory mark-ups, **IR (EU) 2025/2620** SEFA free-allocation adjustment (including optional `precursors[]`), Art. 9 carbon price deduction (EUR or ECB FX converted local currency), electricity `27160000` MWh BYO emission factor, certificates to surrender, EUR cost, isolated mark-up penalty, and 2027–2028 financial exposure.
+  - **Key parameters:** `cn_code`, `origin_country_iso2`, `net_mass_t` (or `quantity_mwh` + `electricity_emission_factor_tco2e_per_mwh` for `27160000`), `import_period` (required, e.g. `2026-Q3`), plus optional `ytd_net_mass_t`, `method` (`default_values` | `actual_emissions`), `actual_see_tco2e_per_t`, `production_route`, `precursors`, `carbon_price_paid_eur_per_tco2e`, `carbon_price_paid_local_per_tco2e`, `carbon_price_currency`, `override_certificate_price_eur`, `special_exemption`, `pending_declarant_auth_2026`.
   - **Cost:** `1 credit/call` (`0 credits` when returning MRTR `resultType: "input_required"` for TARIC10 disambiguation). For multi-line batches, use REST `POST /v1/calculate/batch`.
+- `cbam_validate_xml_preflight`: Pre-flight validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles with anti-XXE hardening and Layer 2 CBAM semantic rules. Zero Data Retention.
+  - **Key parameters:** `xml` (required), `schema_profile` (`transitional_qreport_v18_30` active; `definitive_annual_v1` pending Q1 2027), `apply_taxud_patches`, `run_semantic_checks`, `max_errors`.
+  - **Cost:** `5 credits/call` (`0 credits` on XML security/syntax errors, plan limit exceeded, or `schema_not_yet_published`).
 
 ### Resources
 
@@ -131,14 +138,15 @@ Discovery (`initialize`, `server/discover`, `ping`, `tools/list`, `resources/lis
 | :--- | :--- | :--- |
 | `GET /v1/scope/{code}` | Open (unauthenticated by IP) or Bearer / `X-API-Key` | **10 req/day per IP** unauthenticated; with a Beta API key: `cost=0`, **50 req/day** persistent scope limit (counts toward overall `20 req/min` and `100 req/day`) |
 | `POST /v1/calculate` & `POST /v1/calculate/batch` | `Authorization: Bearer <key>` or `X-API-Key` | **100 credits/month** (refilled on day 1 UTC), **1 credit = 1 CBAM calculation line**, single (`/v1/calculate`) or batch (`/v1/calculate/batch`) up to **25 lines**, **20 req/min** and **100 req/day** overall; `400`/`422` errors never consume credits |
+| `POST /v1/validate-declaration` | `Authorization: Bearer <key>` or `X-API-Key` | **5 credits/XML** (default **2 MiB** per-route limit; up to `10 MiB` on higher plans); `400`/`413`/`415`/`501` refunded automatically |
 | `POST /mcp` (discovery/list/resources) | Public (open CORS, `allow_credentials=False`, `Origin` validated) | Open for MCP directories and browser clients (**200 req/day per IP**) |
-| `POST /mcp` (`tools/call`) | `cbam_check_scope_and_taric`: open (**10 req/day per IP**) or Bearer / `X-API-Key` (**50/day**). `cbam_calculate_liability`: `Authorization: Bearer <key>` or `X-API-Key` | Shared monthly pool (`100 credits/month`): `cbam_check_scope_and_taric` (`cost=0`); MRTR `input_required` = `cost=0`; `cbam_calculate_liability` = `cost=1` |
+| `POST /mcp` (`tools/call`) | `cbam_check_scope_and_taric`: open (**10 req/day per IP**) or Bearer / `X-API-Key` (**50/day**). `cbam_calculate_liability` & `cbam_validate_xml_preflight`: `Authorization: Bearer <key>` or `X-API-Key` | Shared monthly pool (`100 credits/month`): `cbam_check_scope_and_taric` (`cost=0`); MRTR `input_required` = `cost=0`; `cbam_calculate_liability` = `cost=1`; `cbam_validate_xml_preflight` = `cost=5` (errors refunded) |
 
 Every authenticated response includes `X-Arriostra-Credits-Cost`, `X-Arriostra-Credits-Remaining`, and standard `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers (plus `Retry-After` on `429` and `WWW-Authenticate: Bearer` on `401`).
 
 ### Planned Production Tiers (Post-Beta)
 
-Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh electricity, ECB FX, annual XSD validation at `5 credits/XML`)? Join the [Production Waitlist](https://arriostra.com/waitlist). **All planned prices exclude VAT** and are indicative, subject to change before commercial launch:
+Need higher quotas, larger batches, or higher XML payload limits (up to `10 MiB`)? Join the [Production Waitlist](https://arriostra.com/waitlist). **All planned prices exclude VAT** and are indicative, subject to change before commercial launch:
 
 | Tier | Planned Price (excl. VAT) | Monthly Credits | Max Batch | Rate Limit | Auth Scope / Day | API Keys &amp; Support (Best-Effort) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -146,7 +154,7 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 | [**Pro**](https://arriostra.com/waitlist?tier=pro) *(Recommended)* | 99 €/mo | 12,500 | 250 lines | 150 req/min | 10,000 | Up to 3 keys · email (`2 business-day target`) |
 | [**Scale**](https://arriostra.com/waitlist?tier=scale) | 249 €/mo | 75,000 | 500 lines | 300 req/min | 50,000 | Up to 10 keys · priority email triage (`within 2 business days`) |
 
-- **Metering:** `1 credit = 1 CBAM calculation line`; `5 credits = 1 XSD XML validation (v0.2)`; Scope &amp; TARIC Y checks = `0 credits`.
+- **Metering:** `1 credit = 1 CBAM calculation line`; `5 credits = 1 XSD XML validation`; Scope &amp; TARIC Y checks = `0 credits`.
 - **Included &amp; Capacity Boosts:** Full REST and MCP access, weekly DG TAXUD certificate price updates (`2027+`), annual billing (`2 months free`), and optional tier-scoped same-cycle capacity boosts (`+1,000 cr / 22 €`, `+5,000 cr / 55 €`, `+30,000 cr / 139 €`, all excl. VAT, current cycle only, no rollover).
 - **Support &amp; Custom Volume:** Best-effort asynchronous email support (`support@arriostra.com`, non-binding target of **two (2) business days**, CET/CEST Monday–Friday; no contractual uptime SLA). Need `75,000+` credits/month? Request [Custom / Enterprise via the Production Waitlist](https://arriostra.com/waitlist?tier=custom).
 
@@ -154,15 +162,17 @@ Need higher quotas, larger batches, or upcoming v0.2 features (`27160000` MWh el
 
 | HTTP Status | Error Code | Description |
 | :---: | :--- | :--- |
-| `400` | `invalid_input` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, or schema validation failure. |
+| `400` | `invalid_input` / `xml_security_violation` / `xml_syntax_error` | Malformed CN/TARIC code, batch exceeding `max_batch_lines`, TARIC10 disambiguation needed, schema validation failure, anti-XXE/anti-DoS XML rejection, or malformed XML syntax. |
 | `401` | `missing_api_key` / `invalid_api_key` / `api_key_expired` | Missing, invalid, revoked, or expired API key. |
 | `403` | `insufficient_permissions` / `forbidden_origin` / `direct_origin_forbidden` | Valid API key missing module access, invalid or non-HTTP(S) `Origin` header on `/mcp`, or direct origin access bypassing Cloudflare. |
 | `404` | `not_found` | Unknown route path. |
 | `405` | `method_not_allowed` | Unsupported HTTP method for route. |
-| `413` | `payload_too_large` | Request body exceeds the 512 KiB limit (including chunked transfer encoding). |
-| `422` | `electricity_mwh_not_supported` | CN `27160000` (electrical energy, MWh / Annex II-III `IR (EU) 2025/2621`) calculation is deferred to v0.2 (`GET /v1/scope/27160000` is supported). |
+| `413` | `payload_too_large` | Request body exceeds the `512 KiB` global limit (`2 MiB` default / up to `10 MiB` on `/v1/validate-declaration`, including chunked transfer encoding; credits refunded when rejected post-auth). |
+| `415` | `unsupported_media_type` | Unsupported `Content-Type` on `/v1/validate-declaration` (use `application/json`, `application/xml`, or `text/xml`). |
+| `422` | `electricity_mwh_not_supported` / `unsupported_fx_currency` | CN `27160000` (electrical energy, MWh) missing `quantity_mwh` or user-supplied `electricity_emission_factor_tco2e_per_mwh` (IEA Annex III defaults are not redistributed), or unsupported ISO 4217 currency for ECB FX Art. 9 conversion. |
 | `429` | `rate_limit_exceeded` / `quota_exceeded` | Daily IP limit, rate limit (`Retry-After` + `X-RateLimit-*` + `retry_after_seconds`), or monthly Free Beta quota reached (response includes `waitlist_pro_url`, plus `beta_key_url` on unauthenticated IP caps). |
 | `500` | `internal_server_error` | Unexpected internal error (sanitised RFC 9457 response). |
+| `501` | `schema_not_yet_published` | Requested official DG TAXUD XSD profile is not yet published (e.g. `definitive_annual_v1`, expected Q1 2027); credits automatically refunded. |
 | `503` | `upstream_unavailable` | Temporary upstream verification failure; safe to retry with backoff. |
 
 ---

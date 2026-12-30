@@ -8,6 +8,21 @@ All notable public changes to the **Arriostra EU CBAM Definitive Regime API + MC
 
 ---
 
+## [0.2.0] - 2026-12-30 (XML/XSD Pre-Flight Validator, Precursors SEFA, Electricity MWh BYO & ECB FX)
+
+### Added
+- **Anti-XXE two-layer XML/XSD pre-flight validator (`POST /v1/validate-declaration` & MCP `cbam_validate_xml_preflight`):** Offline validation against official DG TAXUD schema bundles (`transitional_qreport_v18_30` active; `definitive_annual_v1` returns HTTP `501 schema_not_yet_published` pending DG TAXUD Q1 2027 publication) plus Layer 2 EU CBAM semantic rules (Annex I scope, CN 2027 correlation, EU-27/EEA exemptions incl. `EL -> GR`, units, EORI syntax, actual emissions installation checks). Accepts `application/json` and raw UTF-8 XML (`application/xml`, `text/xml`) up to **2 MiB** by default (configurable up to `10 MiB` on higher plans). Billed at **5 credits/XML**; automatically refunded on `400`, `413`, `415`, and `501`. Zero Data Retention (XML payloads, EORI values, and invalid literal values are never logged or echoed back in diagnostics).
+- **Precursor SEFA build-up (`precursors[]`):** Optional IR (EU) 2025/2620 Column A/B precursor SEFA contributions in `POST /v1/calculate`, `POST /v1/calculate/batch`, and MCP `cbam_calculate_liability` for `method="actual_emissions"` on non-electricity goods.
+- **Official ECB annual average FX rates for Article 9 (`IR (EU) 2026/2498`):** Optional `carbon_price_paid_local_per_tco2e` + `carbon_price_currency` conversion across 30 official ECB reference currencies (`data/processed/ecb_fx_rates.json`), returning `EcbFxRateStatus` audit metadata and RFC 9457 HTTP `422 unsupported_fx_currency` for unsupported currencies.
+- **Electricity (`CN 27160000`, MWh) BYO emission factor:** `quantity_mwh` calculation using a user-supplied `electricity_emission_factor_tco2e_per_mwh` (SEFA = 0, 0% mark-up). Official IR (EU) 2025/2621 Annex III defaults are licensed by the IEA under `CC BY-NC-SA 4.0` (non-commercial) and are not redistributed; omitting the factor returns HTTP `422 electricity_mwh_not_supported`.
+
+### Fixed & Improved
+- **OpenAPI 3.1 contract & validation parity:** Added explicit `ValidateDeclarationRequest` schema, RFC 9457 `415 unsupported_media_type` and `501 schema_not_yet_published` responses, `max_xml_bytes` error extension on `413`, strict boolean/integer validation, and `max_errors` query support on raw XML uploads.
+- **Truncation & diagnostic safety:** Preserved exact semantic error/warning counts when diagnostics truncate at `max_errors`, fixed `truncated=false` boundary behavior, and redacted raw XML values/internal class names/Clark namespace URIs from XSD error messages.
+- **REST/MCP parity & responsiveness:** Enforced per-plan `max_xml_bytes` with automatic credit refund in MCP `cbam_validate_xml_preflight`, checked `Content-Type` (`415`) and API key presence (`401`) before reading multi-MiB bodies, and executed blocking XSD validation off the async event loop.
+
+---
+
 ## [0.1.8] - 2026-12-29 (CORS MCP `Accept` Header & Optional `X-API-Key` Manifest)
 
 ### Fixed & Changed

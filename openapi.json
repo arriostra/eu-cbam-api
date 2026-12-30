@@ -12,7 +12,7 @@
       "name": "EU Official Data Attribution (CC BY 4.0)",
       "url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "version": "0.1.8"
+    "version": "0.2.0"
   },
   "paths": {
     "/v1/scope/{code}": {
@@ -427,7 +427,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
+            "description": "Unprocessable business rule or unsupported commodity/currency (e.g. electricity CN 27160000 missing quantity_mwh or user-supplied emission factor, or unsupported ECB FX currency)",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -629,7 +629,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable business rule or unsupported commodity (e.g. electricity CN 27160000 MWh deferred to v0.2)",
+            "description": "Unprocessable business rule or unsupported commodity/currency (e.g. electricity CN 27160000 missing quantity_mwh or user-supplied emission factor, or unsupported ECB FX currency)",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -654,13 +654,279 @@
         ]
       }
     },
+    "/v1/validate-declaration": {
+      "post": {
+        "tags": [
+          "Declaration Validation"
+        ],
+        "summary": "Pre-flight validate EU CBAM XML declaration (anti-XXE XSD + semantic rules)",
+        "description": "Validate an EU CBAM XML declaration offline against official DG TAXUD XSD profiles.\n\nSupports both `application/json` (`ValidateDeclarationRequest`) and raw UTF-8 XML\n(`application/xml` / `text/xml` with `schema_profile`, `apply_taxud_patches`,\n`run_semantic_checks`, and `max_errors` query params).\nPer-route body limit defaults to 2 MiB (configurable up to 10 MiB for Pro/Scale plans via\nXSD_MAX_BODY_BYTES and Unkey meta.max_xml_bytes; 512 KiB on all other routes).\n\n- Zero Data Retention: XML payloads and sensitive fields (e.g. EORI) are never logged\n  or persisted.\n- Anti-XXE / Anti-DoS: rejects DTD/ENTITY declarations, NUL bytes, excessive nesting depth,\n  and excessive element counts before invoking the schema engine.\n- Billing: deducts `settings.xsd_validate_credit_cost` (default 5 credits) on completed\n  validations (HTTP 200, whether `valid` is true or false). Refunds automatically to 0\n  credits on HTTP 400 (invalid payload, security, or syntax error), HTTP 415 (bad media\n  type), or HTTP 501 (`schema_not_yet_published`).",
+        "operationId": "validateDeclaration",
+        "parameters": [
+          {
+            "name": "schema_profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SchemaProfileId",
+              "description": "Schema profile used when submitting raw application/xml or text/xml bodies (ignored for application/json).",
+              "default": "transitional_qreport_v18_30"
+            },
+            "description": "Schema profile used when submitting raw application/xml or text/xml bodies (ignored for application/json)."
+          },
+          {
+            "name": "apply_taxud_patches",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Apply documented DG TAXUD errata patch when submitting raw application/xml or text/xml bodies (ignored for application/json).",
+              "default": true,
+              "title": "Apply Taxud Patches"
+            },
+            "description": "Apply documented DG TAXUD errata patch when submitting raw application/xml or text/xml bodies (ignored for application/json)."
+          },
+          {
+            "name": "run_semantic_checks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Run Layer 2 CBAM semantic business rules when submitting raw application/xml or text/xml bodies (ignored for application/json).",
+              "default": true,
+              "title": "Run Semantic Checks"
+            },
+            "description": "Run Layer 2 CBAM semantic business rules when submitting raw application/xml or text/xml bodies (ignored for application/json)."
+          },
+          {
+            "name": "max_errors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Maximum number of diagnostics returned before truncating when submitting raw application/xml or text/xml bodies (ignored for application/json).",
+              "default": 50,
+              "title": "Max Errors"
+            },
+            "description": "Maximum number of diagnostics returned before truncating when submitting raw application/xml or text/xml bodies (ignored for application/json)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validation completed (check data.valid, data.xsd_valid, and data.semantic_valid). Billed at 5 credits per XML (configurable via XSD_VALIDATE_CREDIT_COST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateDeclarationEnvelope"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Arriostra-Credits-Cost": {
+                "$ref": "#/components/headers/X-Arriostra-Credits-Cost"
+              },
+              "X-Arriostra-Credits-Remaining": {
+                "$ref": "#/components/headers/X-Arriostra-Credits-Remaining"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input payload (RFC 9457)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Requested official DG TAXUD schema profile is not yet published (e.g. definitive_annual_v1)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired API key",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient API key permissions or direct origin bypass rejected",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly credit quota exceeded",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream verification service unavailable",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds route or plan limit (2 MiB default, up to 10 MiB on Pro/Scale)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Content-Type (use application/json, application/xml, or text/xml)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateDeclarationRequest"
+              },
+              "examples": {
+                "transitional_qreport_minimal": {
+                  "summary": "Minimal valid transitional QReport v18.30 XML (JSON envelope)",
+                  "value": {
+                    "schema_profile": "transitional_qreport_v18_30",
+                    "apply_taxud_patches": true,
+                    "run_semantic_checks": true,
+                    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><QReport xmlns=\"http://xmlns.ec.eu/BusinessObjects/CBAM/Types/V1\"><SubmissionDate>2026-01-20T10:00:00Z</SubmissionDate><ReportingPeriod>Q4</ReportingPeriod><Year>2025</Year><Declarant><IdentificationNumber>ESB12345678</IdentificationNumber><Name>Test Importer SL</Name><Role>01</Role><ActorAddress><Country>ES</Country><City>Madrid</City></ActorAddress></Declarant><Signatures><ReportConfirmation><GlobalDataConfirmation>true</GlobalDataConfirmation><UseOfDataConfirmation>true</UseOfDataConfirmation><SignaturePlace>Madrid</SignaturePlace><Signature>Authorized Representative</Signature><PositionOfPersonSending>Compliance Officer</PositionOfPersonSending></ReportConfirmation></Signatures><ImportedGood><ItemNumber>1</ItemNumber><CommodityCode><HsCode>720711</HsCode><CnCode>72071114</CnCode><CommodityDetails><Description>Semi-finished steel</Description></CommodityDetails></CommodityCode><OriginCountry><Country>TR</Country></OriginCountry><ImportedQuantity><SequenceNumber>1</SequenceNumber><Procedure><RequestedProc>40</RequestedProc></Procedure><ImportArea><ImportArea>ES</ImportArea></ImportArea><MeasureProcedureImported><Indicator>1</Indicator><NetMass>100.000000</NetMass><MeasurementUnit>TNE</MeasurementUnit></MeasureProcedureImported></ImportedQuantity><MeasureImported><NetMass>100.000000</NetMass><MeasurementUnit>TNE</MeasurementUnit></MeasureImported><GoodsEmissions><SequenceNumber>1</SequenceNumber><Installation><InstallationId>INST-001</InstallationId><InstallationName>Example Steel Mill</InstallationName><Address><EstablishmentCountry>TR</EstablishmentCountry><City>Istanbul</City></Address></Installation><ProducedMeasure><NetMass>100.000000</NetMass><MeasurementUnit>TNE</MeasurementUnit></ProducedMeasure><DirectEmissions><DeterminationType>02</DeterminationType><ApplicableReportingTypeMethodology>01</ApplicableReportingTypeMethodology><ApplicableReportingMethodology>Default methodology.</ApplicableReportingMethodology><SpecificEmbeddedEmissions>1.8500000</SpecificEmbeddedEmissions><MeasurementUnit>TNE</MeasurementUnit></DirectEmissions><ProdMethodQualifyingParams><SequenceNumber>1</SequenceNumber><MethodId>01</MethodId><MethodName>EAF route</MethodName></ProdMethodQualifyingParams></GoodsEmissions></ImportedGood></QReport>"
+                  }
+                }
+              }
+            },
+            "application/xml": {
+              "schema": {
+                "type": "string",
+                "description": "Raw UTF-8 XML declaration body."
+              }
+            },
+            "text/xml": {
+              "schema": {
+                "type": "string",
+                "description": "Raw UTF-8 XML declaration body."
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyHeader": []
+          }
+        ]
+      }
+    },
     "/mcp": {
       "post": {
         "tags": [
           "MCP Server (2026-07-28)"
         ],
         "summary": "Stateless MCP Server endpoint (Spec 2026-07-28)",
-        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP (application/json, no SSE).\n\nError & auth semantics:\n- HTTP 400 (RFC 9457 ProblemDetail): malformed HTTP/JSON-RPC envelope\n  (invalid jsonrpc/method/extra fields).\n- HTTP 200 with JSON-RPC `error` (-32601/-32602): unknown method, unknown tool/resource,\n  or non-object arguments.\n- HTTP 200 with `result.isError: true`: domain validation errors (billed at 0 credits).\n- Access: discovery/resources are open (200 req/day per IP); `cbam_check_scope_and_taric`\n  allows 10 anonymous req/day per IP or 50 req/day with an API key (0 credits);\n  `cbam_calculate_liability` requires an API key (1 credit/call; 0 credits when\n  returning `resultType: \"input_required\"` for TARIC10 disambiguation).",
+        "description": "Handle stateless MCP JSON-RPC 2.0 requests over Streamable HTTP (application/json, no SSE).\n\nError & auth semantics:\n- HTTP 400 (RFC 9457 ProblemDetail): malformed HTTP/JSON-RPC envelope\n  (invalid jsonrpc/method/extra fields).\n- HTTP 200 with JSON-RPC `error` (-32601/-32602): unknown method, unknown tool/resource,\n  or non-object arguments.\n- HTTP 200 with `result.isError: true`: domain validation errors (billed at 0 credits).\n- Access: discovery/resources are open (200 req/day per IP); `cbam_check_scope_and_taric`\n  allows 10 anonymous req/day per IP or 50 req/day with an API key (0 credits);\n  `cbam_calculate_liability` requires an API key (1 credit/call; 0 credits when\n  returning `resultType: \"input_required\"` for TARIC10 disambiguation);\n  `cbam_validate_xml_preflight` requires an API key (5 credits/call; 0 credits on\n  security/syntax errors or `schema_not_yet_published`).",
         "operationId": "mcpRpc",
         "requestBody": {
           "content": {
@@ -921,7 +1187,7 @@
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "Service is ready and the immutable DG TAXUD dataset is loaded in memory. Always returns HTTP 200 with status='ok' in v0.1 ('degraded' is reserved in HealthStatus for future non-fatal degradation signaling).",
+            "description": "Service is ready and the immutable DG TAXUD dataset is loaded in memory. Always returns HTTP 200 with status='ok' in v0.x ('degraded' is reserved in HealthStatus for future non-fatal degradation signaling).",
             "content": {
               "application/json": {
                 "schema": {
@@ -988,13 +1254,74 @@
               }
             ],
             "title": "Effective Secpp Eur Per T Good",
-            "description": "Effective Specific Embedded Carbon Price Paid per tonne of good (EUR/t good), or null if not applicable."
+            "description": "Effective Specific Embedded Carbon Price Paid per tonne of good (EUR/t good, or EUR/MWh for CN 27160000 electricity), or null if not applicable."
           },
           "deduction_certificates": {
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Deduction Certificates",
             "description": "Number of CBAM certificates deducted via Article 9 (unrounded decimal string)."
+          },
+          "original_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Currency",
+            "description": "ISO 4217 currency code supplied for local-currency Art. 9 conversion, or null."
+          },
+          "original_carbon_price_per_tco2e": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Carbon Price Per Tco2E",
+            "description": "Net effective carbon price paid in original_currency per tCO2e, or null."
+          },
+          "ecb_fx_rate_per_eur": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ecb Fx Rate Per Eur",
+            "description": "Official ECB annual average FX rate used (currency units per 1 EUR), or null."
+          },
+          "ecb_fx_reference_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ecb Fx Reference Year",
+            "description": "Calendar year of the ECB annual average FX rate applied, or null."
+          },
+          "ecb_fx_rate_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EcbFxRateStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resolution status of the ECB FX rate ('official_statutory_year', 'latest_published_fallback', or 'identity_eur'), or null."
           },
           "note": {
             "type": "string",
@@ -1011,6 +1338,11 @@
           "carbon_price_paid_eur_per_tco2e",
           "effective_secpp_eur_per_t_good",
           "deduction_certificates",
+          "original_currency",
+          "original_carbon_price_per_tco2e",
+          "ecb_fx_rate_per_eur",
+          "ecb_fx_reference_year",
+          "ecb_fx_rate_status",
           "note"
         ],
         "title": "Article9Deduction",
@@ -1243,10 +1575,51 @@
                 "type": "string",
                 "maxLength": 32,
                 "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d{1,12})?|0+\\.(?:[1-9]\\d{0,11}|0[1-9]\\d{0,10}|00[1-9]\\d{0,9}|000[1-9]\\d{0,8}|0000[1-9]\\d{0,7}|00000[1-9]\\d{0,6}))$"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Net Mass T",
-            "description": "Net mass in tonnes (minimum 0.000001 t = 1 g; electricity 27160000 MWh calculation is deferred to v0.2)"
+            "description": "Net mass in tonnes (minimum 0.000001 t = 1 g). Required for non-electricity Annex I goods; mutually exclusive with quantity_mwh."
+          },
+          "quantity_mwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "minimum": 1e-06
+              },
+              {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d{1,12})?|0+\\.(?:[1-9]\\d{0,11}|0[1-9]\\d{0,10}|00[1-9]\\d{0,9}|000[1-9]\\d{0,8}|0000[1-9]\\d{0,7}|00000[1-9]\\d{0,6}))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Mwh",
+            "description": "Imported electrical energy quantity in MWh (for CN 27160000 only; mutually exclusive with net_mass_t)."
+          },
+          "electricity_emission_factor_tco2e_per_mwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Emission Factor Tco2E Per Mwh",
+            "description": "User-supplied CO2 emission factor in tCO2e/MWh for CN 27160000 (verified actual emission factor under Annex IV.5 Reg (EU) 2023/956, or user-supplied grid default factor when licensed). Arriostra does not redistribute IEA CC BY-NC-SA 4.0 Annex III tables."
           },
           "ytd_net_mass_t": {
             "anyOf": [
@@ -1329,7 +1702,41 @@
               }
             ],
             "title": "Carbon Price Paid Eur Per Tco2E",
-            "description": "Verified net effective Art. 9 carbon price paid in origin after local free allocations and rebates (EUR/tCO2e, actual_emissions only)"
+            "description": "Verified net effective Art. 9 carbon price paid in origin after local free allocations and rebates (EUR/tCO2e, actual_emissions only). Mutually exclusive with carbon_price_paid_local_per_tco2e."
+          },
+          "carbon_price_paid_local_per_tco2e": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^\\d+(\\.\\d{1,12})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbon Price Paid Local Per Tco2E",
+            "description": "Verified net effective Art. 9 carbon price paid in origin currency per tCO2e (actual_emissions only). Converted to EUR using official ECB annual average reference rates. Requires carbon_price_currency and is mutually exclusive with carbon_price_paid_eur_per_tco2e."
+          },
+          "carbon_price_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3,
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbon Price Currency",
+            "description": "ISO 4217 3-letter currency code for carbon_price_paid_local_per_tco2e (e.g. 'GBP', 'CNY', 'TRY', 'KRW', 'USD', 'EUR')."
           },
           "override_certificate_price_eur": {
             "anyOf": [
@@ -1360,6 +1767,22 @@
             "title": "Pending Declarant Auth 2026",
             "description": "True if the importer applied for authorised CBAM declarant status by 31 March 2026 (Art. 17(7a) Reg (EU) 2023/956): recommends provisional customs TARIC code Y238 for liable 2026 imports (Y128 from 2027); does NOT exempt from CBAM scope or certificate surrender.",
             "default": false
+          },
+          "precursors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PrecursorInput"
+                },
+                "type": "array",
+                "maxItems": 25
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precursors",
+            "description": "Optional list of CBAM precursors consumed per tonne of final good (valid only when method='actual_emissions' on non-electricity goods) for IR (EU) 2025/2620 Column A SEFA build-up."
           }
         },
         "additionalProperties": false,
@@ -1367,7 +1790,6 @@
         "required": [
           "cn_code",
           "origin_country_iso2",
-          "net_mass_t",
           "import_period"
         ],
         "title": "CalculateLineRequest",
@@ -1526,7 +1948,7 @@
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Cost Per Tonne Eur",
-            "description": "Estimated CBAM cost in EUR per tonne of net_mass_t."
+            "description": "Estimated CBAM cost in EUR per tonne of net_mass_t (or per MWh for CN 27160000 electricity)."
           },
           "isolated_markup_penalty_eur": {
             "type": "string",
@@ -1796,6 +2218,34 @@
         "title": "DeMinimisHypothetical",
         "description": "Hypothetical liability if annual cumulative mass exceeds the 50t cliff."
       },
+      "DiagnosticLayer": {
+        "type": "string",
+        "enum": [
+          "xsd",
+          "semantic"
+        ],
+        "title": "DiagnosticLayer",
+        "description": "Validation layer that produced a diagnostic."
+      },
+      "DiagnosticSeverity": {
+        "type": "string",
+        "enum": [
+          "error",
+          "warning"
+        ],
+        "title": "DiagnosticSeverity",
+        "description": "Diagnostic severity level; only 'error' marks the declaration invalid."
+      },
+      "EcbFxRateStatus": {
+        "type": "string",
+        "enum": [
+          "official_statutory_year",
+          "latest_published_fallback",
+          "identity_eur"
+        ],
+        "title": "EcbFxRateStatus",
+        "description": "Resolution status of an ECB annual average EUR reference FX rate."
+      },
       "EmissionsBoundary": {
         "type": "string",
         "enum": [
@@ -1862,7 +2312,7 @@
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Effective See Tco2E Per T",
-            "description": "Effective specific embedded emissions (tCO2e/t) after mark-up."
+            "description": "Effective specific embedded emissions (tCO2e/t, or tCO2e/MWh for CN 27160000 electricity) after mark-up."
           },
           "gross_embedded_emissions_tco2e": {
             "type": "string",
@@ -1949,7 +2399,21 @@
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Sefa Tco2E Per T",
-            "description": "Specific embedded free-allocation adjustment per tonne (cbam_factor * cscf * cbam_benchmark, tCO2e/t)."
+            "description": "Total specific embedded free-allocation adjustment per tonne (final production step cbam_factor * cscf * cbam_benchmark plus any precursor SEFA contributions, tCO2e/t)."
+          },
+          "precursors_sefa_tco2e_per_t": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Precursors Sefa Tco2E Per T",
+            "description": "Sum of precursor SEFA contributions per tonne of final good (tCO2e/t)."
+          },
+          "precursor_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/PrecursorFreeAllocation"
+            },
+            "type": "array",
+            "title": "Precursor Breakdown",
+            "description": "Per-precursor IR (EU) 2025/2620 SEFA build-up breakdown (empty when no precursors are supplied)."
           },
           "total_faa_tco2e": {
             "type": "string",
@@ -1969,6 +2433,8 @@
           "cbam_factor",
           "cscf",
           "sefa_tco2e_per_t",
+          "precursors_sefa_tco2e_per_t",
+          "precursor_breakdown",
           "total_faa_tco2e"
         ],
         "title": "FreeAllocationAdjustment",
@@ -2232,7 +2698,7 @@
               }
             ],
             "title": "Break Even Actual Emissions Same Benchmark Tco2E Per T",
-            "description": "Specific embedded emissions threshold (tCO2e/t) below which verified actual emissions beat the current effective SEE under the same benchmark. Equals effective_see_tco2e_per_t for liable and de_minimis_exempt shipments (for actual_emissions, this equals the supplied verified SEE); null when origin- or statutorily exempt."
+            "description": "Specific embedded emissions threshold (tCO2e/t) below which verified actual emissions beat the current effective SEE under the same benchmark. Equals effective_see_tco2e_per_t for liable and de_minimis_exempt shipments (for actual_emissions, this equals the supplied verified SEE); null when origin- or statutorily exempt, or for CN 27160000 electricity under actual_emissions."
           },
           "projections": {
             "items": {
@@ -2253,6 +2719,133 @@
         ],
         "title": "MultiYearExposureSimulation",
         "description": "Forward multi-year constant-price exposure and Art. 22(2) 50% holding simulation."
+      },
+      "PrecursorFreeAllocation": {
+        "properties": {
+          "cn_code": {
+            "type": "string",
+            "title": "Cn Code",
+            "description": "Normalized 8-digit CN or 10-digit TARIC precursor code."
+          },
+          "cn8_code": {
+            "type": "string",
+            "title": "Cn8 Code",
+            "description": "8-digit CN8 code used for IR (EU) 2025/2620 benchmark lookup."
+          },
+          "method": {
+            "$ref": "#/components/schemas/CalculationMethod",
+            "description": "Reporting method applied to this precursor ('actual_emissions' or 'default_values')."
+          },
+          "benchmark_column": {
+            "$ref": "#/components/schemas/BenchmarkColumn",
+            "description": "IR (EU) 2025/2620 benchmark column applied ('A' or 'B')."
+          },
+          "matched_benchmark_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Benchmark Route",
+            "description": "Matched IR (EU) 2025/2620 benchmark route label, or null if route-agnostic."
+          },
+          "cbam_benchmark_tco2e_per_t": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Cbam Benchmark Tco2E Per T",
+            "description": "Official IR (EU) 2025/2620 benchmark value for the precursor (tCO2e/t)."
+          },
+          "consumption_t_per_t_good": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Consumption T Per T Good",
+            "description": "Specific precursor consumption mass AL_i (t precursor / t final good)."
+          },
+          "precursor_sefa_tco2e_per_t_precursor": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Precursor Sefa Tco2E Per T Precursor",
+            "description": "SEFA of the precursor itself (cbam_factor * cscf * benchmark, tCO2e/t precursor)."
+          },
+          "sefa_contribution_tco2e_per_t_good": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Sefa Contribution Tco2E Per T Good",
+            "description": "Precursor SEFA contribution added to the final good (AL_i * precursor_sefa, tCO2e/t final good)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cn_code",
+          "cn8_code",
+          "method",
+          "benchmark_column",
+          "matched_benchmark_route",
+          "cbam_benchmark_tco2e_per_t",
+          "consumption_t_per_t_good",
+          "precursor_sefa_tco2e_per_t_precursor",
+          "sefa_contribution_tco2e_per_t_good"
+        ],
+        "title": "PrecursorFreeAllocation",
+        "description": "Per-precursor IR (EU) 2025/2620 SEFA free-allocation adjustment contribution."
+      },
+      "PrecursorInput": {
+        "properties": {
+          "cn_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 8,
+            "pattern": "^[0-9 .\\-]+$",
+            "title": "Cn Code",
+            "description": "8-digit CN code or 10-digit TARIC code of the CBAM precursor (ASCII digits; spaces, dots, and hyphens are stripped)."
+          },
+          "consumption_t_per_t_good": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 1e-06
+              },
+              {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d{1,12})?|0+\\.(?:[1-9]\\d{0,11}|0[1-9]\\d{0,10}|00[1-9]\\d{0,9}|000[1-9]\\d{0,8}|0000[1-9]\\d{0,7}|00000[1-9]\\d{0,6}))$"
+              }
+            ],
+            "title": "Consumption T Per T Good",
+            "description": "Specific precursor consumption mass / attribution level (AL_i) in tonnes of precursor per tonne of final good."
+          },
+          "production_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Route",
+            "description": "Optional production route indicator for the precursor (e.g. '(A)', '(B)', '(C)'). Inferred automatically for TARIC10 precursors when omitted."
+          },
+          "method": {
+            "$ref": "#/components/schemas/CalculationMethod",
+            "description": "Precursor reporting method: 'actual_emissions' applies IR (EU) 2025/2620 Column A; 'default_values' applies Column B.",
+            "default": "actual_emissions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cn_code",
+          "consumption_t_per_t_good"
+        ],
+        "title": "PrecursorInput",
+        "description": "CBAM precursor consumed per tonne of final good for IR (EU) 2025/2620 SEFA build-up."
       },
       "PriceStatus": {
         "type": "string",
@@ -2419,6 +3012,84 @@
         ],
         "title": "RoundingRule",
         "description": "Statutory CBAM certificate rounding rule."
+      },
+      "SchemaProfileId": {
+        "type": "string",
+        "enum": [
+          "transitional_qreport_v18_30",
+          "definitive_annual_v1"
+        ],
+        "title": "SchemaProfileId",
+        "description": "Registered official DG TAXUD XML schema profiles."
+      },
+      "SchemaProfileSummary": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id",
+            "description": "Schema profile identifier."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Lifecycle status ('active' or 'pending_official_publication')."
+          },
+          "regime": {
+            "type": "string",
+            "title": "Regime",
+            "description": "CBAM regime ('transitional' or 'definitive')."
+          },
+          "target_namespace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Namespace",
+            "description": "XML targetNamespace of the compiled XSD."
+          },
+          "root_element": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Element",
+            "description": "Expected root element local name."
+          },
+          "schema_sha256": {
+            "type": "string",
+            "title": "Schema Sha256",
+            "description": "Combined SHA-256 fingerprint of the official XSD files on disk."
+          },
+          "applied_patches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applied Patches",
+            "description": "In-memory compatibility patches applied for upstream DG TAXUD defects."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "status",
+          "regime",
+          "target_namespace",
+          "root_element",
+          "schema_sha256",
+          "applied_patches"
+        ],
+        "title": "SchemaProfileSummary",
+        "description": "Metadata describing the schema profile executed."
       },
       "ScopeEnvelope": {
         "properties": {
@@ -2721,6 +3392,202 @@
         "title": "Taric10Option",
         "description": "Valid 10-digit TARIC sub-code option for an ambiguous split CN8 heading."
       },
+      "ValidateDeclarationEnvelope": {
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta",
+            "description": "Standard auditability, dataset version, and legal attribution metadata."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ValidateDeclarationResult",
+            "description": "Two-layer XSD and semantic validation outcome with XPath diagnostics."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meta",
+          "data"
+        ],
+        "title": "ValidateDeclarationEnvelope",
+        "description": "Envelope for XML/XSD declaration pre-flight validation."
+      },
+      "ValidateDeclarationResult": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid",
+            "description": "True only when both xsd_valid and semantic_valid are True."
+          },
+          "xsd_valid": {
+            "type": "boolean",
+            "title": "Xsd Valid",
+            "description": "True when Layer 1 XSD validation found zero errors."
+          },
+          "semantic_valid": {
+            "type": "boolean",
+            "title": "Semantic Valid",
+            "description": "True when Layer 2 semantic rules found zero error-severity findings."
+          },
+          "schema_profile": {
+            "$ref": "#/components/schemas/SchemaProfileSummary",
+            "description": "Metadata and fingerprint of the schema profile executed."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ValidationStats",
+            "description": "Validation counters and truncation flag."
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationDiagnostic"
+            },
+            "type": "array",
+            "title": "Diagnostics",
+            "description": "Ordered list of XSD and semantic diagnostics with XPath and remediation hints."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "valid",
+          "xsd_valid",
+          "semantic_valid",
+          "schema_profile",
+          "stats",
+          "diagnostics"
+        ],
+        "title": "ValidateDeclarationResult",
+        "description": "Result payload returned by both REST and MCP pre-flight validation."
+      },
+      "ValidationDiagnostic": {
+        "properties": {
+          "layer": {
+            "$ref": "#/components/schemas/DiagnosticLayer",
+            "description": "Validation layer ('xsd' or 'semantic')."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/DiagnosticSeverity",
+            "description": "Severity ('error' invalidates the declaration; 'warning' is informational)."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Stable machine-readable diagnostic code (e.g. 'xsd_validation_error')."
+          },
+          "xpath": {
+            "type": "string",
+            "title": "Xpath",
+            "description": "Element XPath inside the XML document."
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "description": "1-based XML source line number."
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column",
+            "description": "1-based XML source column number."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Sanitized human-readable issue summary (no PII echoed)."
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "Expected XML element, type, or value constraint if available."
+          },
+          "suggestion": {
+            "type": "string",
+            "title": "Suggestion",
+            "description": "Actionable remediation guidance for humans or AI agents."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "layer",
+          "severity",
+          "code",
+          "xpath",
+          "line",
+          "column",
+          "message",
+          "expected",
+          "suggestion"
+        ],
+        "title": "ValidationDiagnostic",
+        "description": "Single actionable XSD or semantic business-rule finding."
+      },
+      "ValidationStats": {
+        "properties": {
+          "elements_checked": {
+            "type": "integer",
+            "title": "Elements Checked",
+            "description": "Total XML elements inspected."
+          },
+          "imported_goods_count": {
+            "type": "integer",
+            "title": "Imported Goods Count",
+            "description": "Number of <ImportedGood> entries found."
+          },
+          "xsd_error_count": {
+            "type": "integer",
+            "title": "Xsd Error Count",
+            "description": "Count of Layer 1 XSD error diagnostics."
+          },
+          "semantic_error_count": {
+            "type": "integer",
+            "title": "Semantic Error Count",
+            "description": "Count of Layer 2 semantic error diagnostics."
+          },
+          "semantic_warning_count": {
+            "type": "integer",
+            "title": "Semantic Warning Count",
+            "description": "Count of Layer 2 semantic warning diagnostics."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True if diagnostics were truncated at max_errors."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "elements_checked",
+          "imported_goods_count",
+          "xsd_error_count",
+          "semantic_error_count",
+          "semantic_warning_count",
+          "truncated"
+        ],
+        "title": "ValidationStats",
+        "description": "Summary counters for a completed validation run."
+      },
       "YearExposureProjection": {
         "properties": {
           "year": {
@@ -2797,6 +3664,49 @@
         "title": "YearExposureProjection",
         "description": "Single-year constant-price CBAM exposure projection."
       },
+      "ValidateDeclarationRequest": {
+        "additionalProperties": false,
+        "description": "Request payload for POST /v1/validate-declaration and MCP pre-flight tool.",
+        "properties": {
+          "xml": {
+            "description": "Raw EU CBAM XML declaration string (UTF-8; default per-route limit is 2 MiB in Public Beta/Starter, configurable up to 10 MiB for Pro/Scale plans via XSD_MAX_BODY_BYTES and Unkey meta.max_xml_bytes). Never logged or persisted (Zero Data Retention).",
+            "maxLength": 10485760,
+            "minLength": 1,
+            "title": "Xml",
+            "type": "string"
+          },
+          "schema_profile": {
+            "$ref": "#/components/schemas/SchemaProfileId",
+            "default": "transitional_qreport_v18_30",
+            "description": "Official DG TAXUD schema profile to validate against. 'definitive_annual_v1' returns HTTP 501 schema_not_yet_published until DG TAXUD publishes the official definitive annual XSD (expected Q1 2027)."
+          },
+          "apply_taxud_patches": {
+            "default": true,
+            "description": "Apply minimal in-memory compatibility patches for known upstream DG TAXUD XSD defects (e.g. missing 'an..4000' simpleType in QReport v18.30). Raw bundled XSD files remain unmodified on disk.",
+            "title": "Apply Taxud Patches",
+            "type": "boolean"
+          },
+          "run_semantic_checks": {
+            "default": true,
+            "description": "Run Layer 2 EU CBAM semantic business rules against the loaded DG TAXUD dataset (Annex I CN scope, CN 2027 correlation, EEA/CH exemption, units, EORI format, actual emissions installation check).",
+            "title": "Run Semantic Checks",
+            "type": "boolean"
+          },
+          "max_errors": {
+            "default": 50,
+            "description": "Maximum number of diagnostics returned before truncating.",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Max Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xml"
+        ],
+        "title": "ValidateDeclarationRequest",
+        "type": "object"
+      },
       "ValidationErrorItem": {
         "title": "ValidationErrorItem",
         "description": "Structured field-level validation error entry inside ProblemDetail.errors.",
@@ -2863,8 +3773,13 @@
           "direct_origin_forbidden",
           "not_found",
           "method_not_allowed",
+          "unsupported_media_type",
           "payload_too_large",
           "electricity_mwh_not_supported",
+          "unsupported_fx_currency",
+          "schema_not_yet_published",
+          "xml_security_violation",
+          "xml_syntax_error",
           "rate_limit_exceeded",
           "quota_exceeded",
           "internal_server_error",
@@ -2927,6 +3842,10 @@
           "max_batch_lines": {
             "type": "integer",
             "description": "Maximum allowed lines per batch for the caller's plan (present when error='invalid_input' and a batch exceeds the plan's line limit)."
+          },
+          "max_xml_bytes": {
+            "type": "integer",
+            "description": "Maximum allowed UTF-8 XML payload size in bytes for the caller's plan (present when error='payload_too_large' on /v1/validate-declaration)."
           },
           "planned_version": {
             "type": "string",
